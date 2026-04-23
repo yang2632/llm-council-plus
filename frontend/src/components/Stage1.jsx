@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Skeleton from './common/Skeleton';
 import { getModelVisuals, getShortModelName } from '../utils/modelHelpers';
 import ThinkBlockRenderer from './ThinkBlockRenderer';
@@ -7,13 +7,7 @@ import './Stage1.css';
 
 export default function Stage1({ responses, startTime, endTime }) {
   const [activeTab, setActiveTab] = useState(0);
-
-  // Reset activeTab if it becomes out of bounds
-  useEffect(() => {
-    if (responses && responses.length > 0 && activeTab >= responses.length) {
-      setActiveTab(responses.length - 1);
-    }
-  }, [responses, activeTab]);
+  const [copiedTab, setCopiedTab] = useState(null);
 
   if (!responses || responses.length === 0) {
     return null;
@@ -22,19 +16,12 @@ export default function Stage1({ responses, startTime, endTime }) {
   const safeActiveTab = Math.min(activeTab, responses.length - 1);
   const currentResponse = responses[safeActiveTab] || {};
   const hasError = currentResponse?.error || false;
+  const isCopied = copiedTab === safeActiveTab;
 
   const gridColumns = Math.min(responses.length, 4);
 
   // Get visuals for current tab
   const currentVisuals = getModelVisuals(currentResponse?.model);
-
-  // Copy functionality
-  const [isCopied, setIsCopied] = useState(false);
-
-  // Reset copy state when tab changes
-  useEffect(() => {
-    setIsCopied(false);
-  }, [activeTab]);
 
   const handleCopy = async () => {
     const textToCopy = typeof currentResponse.response === 'string'
@@ -45,8 +32,8 @@ export default function Stage1({ responses, startTime, endTime }) {
 
     try {
       await navigator.clipboard.writeText(textToCopy);
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
+      setCopiedTab(safeActiveTab);
+      setTimeout(() => setCopiedTab(null), 2000);
     } catch (err) {
       console.error('Failed to copy text:', err);
     }

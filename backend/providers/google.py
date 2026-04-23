@@ -7,6 +7,7 @@ from .endpoint_utils import (
     get_openai_compatible_base_url,
     is_custom_endpoint,
 )
+from .message_parts import to_gemini_contents, to_openai_compatible_messages
 from ..settings import get_settings
 
 
@@ -22,7 +23,7 @@ class GoogleProvider(LLMProvider):
             settings.google_base_url or "",
         )
 
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         api_key, configured_base_url = self._get_config()
         custom_endpoint = is_custom_endpoint(configured_base_url, self.BASE_URL)
 
@@ -44,7 +45,7 @@ class GoogleProvider(LLMProvider):
                         headers=headers,
                         json={
                             "model": model,
-                            "messages": messages,
+                            "messages": to_openai_compatible_messages(messages),
                             "temperature": temperature,
                             "stream": False,
                         },
@@ -60,17 +61,7 @@ class GoogleProvider(LLMProvider):
                     content = data["choices"][0]["message"]["content"]
                     return {"content": content, "error": False}
 
-            # Convert messages to Gemini format for the official API
-            contents = []
-            system_instruction = None
-
-            for msg in messages:
-                if msg["role"] == "system":
-                    system_instruction = {"parts": [{"text": msg["content"]}]}
-                elif msg["role"] == "user":
-                    contents.append({"role": "user", "parts": [{"text": msg["content"]}]})
-                elif msg["role"] == "assistant":
-                    contents.append({"role": "model", "parts": [{"text": msg["content"]}]})
+            contents, system_instruction = to_gemini_contents(messages)
 
             async with httpx.AsyncClient(timeout=timeout) as client:
                 payload = {

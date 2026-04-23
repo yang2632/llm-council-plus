@@ -4,6 +4,7 @@ import httpx
 from typing import List, Dict, Any
 from .base import LLMProvider
 from .endpoint_utils import get_openai_compatible_base_url
+from .message_parts import to_openai_compatible_messages
 from ..settings import get_settings
 
 
@@ -18,7 +19,7 @@ class CustomOpenAIProvider(LLMProvider):
         api_key = settings.custom_endpoint_api_key or ""
         return name, url, api_key
 
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         name, base_url, api_key = self._get_config()
 
         if not base_url:
@@ -38,7 +39,7 @@ class CustomOpenAIProvider(LLMProvider):
                     headers=headers,
                     json={
                         "model": model,
-                        "messages": messages,
+                        "messages": to_openai_compatible_messages(messages),
                         "temperature": temperature,
                         "stream": False,
                     }

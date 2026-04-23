@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { api } from '../api';
 import SearchableModelSelect from './SearchableModelSelect';
 import ProviderSettings from './settings/ProviderSettings';
@@ -130,6 +130,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   useEffect(() => {
     loadSettings();
+    // Settings are intentionally loaded once when the modal mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update activeSection when initialSection prop changes
@@ -205,11 +207,11 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
   const isRemoteAvailable = enabledProviders.openrouter || enabledProviders.direct || enabledProviders.groq || enabledProviders.custom;
   const isLocalAvailable = enabledProviders.ollama;
 
-  const getNewFilter = (currentFilter) => {
+  const getNewFilter = useCallback((currentFilter) => {
     if (currentFilter === 'remote' && !isRemoteAvailable && isLocalAvailable) return 'local';
     if (currentFilter === 'local' && !isLocalAvailable && isRemoteAvailable) return 'remote';
     return currentFilter;
-  };
+  }, [isRemoteAvailable, isLocalAvailable]);
 
   // Effect 1: Auto-update Council Member filters when providers change or members are added
   useEffect(() => {
@@ -229,7 +231,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       }
       return changed ? next : prev;
     });
-  }, [enabledProviders, councilModels.length]);
+  }, [enabledProviders, councilModels.length, getNewFilter]);
 
   // Effect 2: Auto-update Chairman and Search filters when providers change
   // Note: We intentionally exclude councilModels.length to prevent resetting these when adding members
@@ -241,7 +243,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       setChairmanModel('');
     }
 
-  }, [enabledProviders, chairmanFilter]);
+  }, [enabledProviders, chairmanFilter, getNewFilter]);
 
   // Auto-save council configuration with debounce
   const autoSaveTimerRef = useRef(null);
@@ -557,7 +559,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setSerperTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingSerper(false);
@@ -592,7 +594,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setTavilyTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingTavily(false);
@@ -627,7 +629,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setBraveTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingBrave(false);
@@ -658,7 +660,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setOpenrouterTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingOpenRouter(false);
@@ -697,7 +699,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setGroqTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingGroq(false);
@@ -726,7 +728,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
-    } catch (err) {
+    } catch {
       setOllamaTestResult({ success: false, message: '连接失败' });
 
       // Refresh parent status on exception too
@@ -1049,7 +1051,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       setActiveSection('council');
 
       setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
+    } catch {
       setError('恢复默认设置失败');
     }
   };
@@ -1355,7 +1357,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
       await loadSettings();
       setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
+    } catch {
       setError('保存设置失败');
     } finally {
       setIsSaving(false);
@@ -1363,7 +1365,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
   };
 
   // Helper function to check if a direct provider is configured
-  const isDirectProviderConfigured = (providerName) => {
+  const isDirectProviderConfigured = useCallback((providerName) => {
     switch (providerName) {
       case 'OpenAI': return !!(directKeys.openai_api_key || settings?.openai_api_key_set || directBaseUrls.openai_base_url || settings?.openai_base_url);
       case 'Anthropic': return !!(directKeys.anthropic_api_key || settings?.anthropic_api_key_set);
@@ -1372,7 +1374,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       case 'DeepSeek': return !!(directKeys.deepseek_api_key || settings?.deepseek_api_key_set);
       default: return false;
     }
-  };
+  }, [directBaseUrls, directKeys, settings]);
 
   // Get all available models from all sources
   const allAvailableModels = useMemo(() => {
@@ -1431,8 +1433,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     directAvailableModels,
     customEndpointModels,
     directProviderToggles,
-    directKeys,
-    settings
+    isDirectProviderConfigured
   ]);
 
   // Get filtered models for council member selection (respects free filter)

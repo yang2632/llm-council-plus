@@ -3,6 +3,7 @@
 import httpx
 from typing import List, Dict, Any
 from .base import LLMProvider
+from .message_parts import to_text_only_messages
 from ..settings import get_settings
 
 class AnthropicProvider(LLMProvider):
@@ -14,7 +15,7 @@ class AnthropicProvider(LLMProvider):
         settings = get_settings()
         return settings.anthropic_api_key or ""
 
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         api_key = self._get_api_key()
         if not api_key:
             return {"error": True, "error_message": "Anthropic API key not configured"}
@@ -24,7 +25,7 @@ class AnthropicProvider(LLMProvider):
         # Convert messages to Anthropic format (system message is separate)
         system_message = ""
         filtered_messages = []
-        for msg in messages:
+        for msg in to_text_only_messages(messages):
             if msg["role"] == "system":
                 system_message = msg["content"]
             else:

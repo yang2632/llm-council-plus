@@ -2,16 +2,17 @@
 
 from typing import List, Dict, Any
 from .base import LLMProvider
+from .message_parts import to_text_only_messages
 from .. import ollama_client
 from ..settings import get_settings
 
 class OllamaProvider(LLMProvider):
     """Ollama API provider."""
     
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         # Strip prefix if present
         model = model_id.removeprefix("ollama:")
-        return await ollama_client.query_model(model, messages, timeout, temperature)
+        return await ollama_client.query_model(model, to_text_only_messages(messages), timeout, temperature)
 
     async def get_models(self) -> List[Dict[str, Any]]:
         import httpx

@@ -1,26 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function StageTimer({ startTime, endTime, label = "Elapsed" }) {
-    const [elapsed, setElapsed] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
-        if (!startTime) return;
-
-        if (endTime) {
-            // Final duration
-            setElapsed(endTime - startTime);
+        if (!startTime || endTime) {
             return;
         }
 
         // Active timer
         const interval = setInterval(() => {
-            setElapsed(Date.now() - startTime);
+            setNow(Date.now());
         }, 100); // Update every 100ms for smoothness
 
         return () => clearInterval(interval);
     }, [startTime, endTime]);
 
     if (!startTime) return null;
+
+    const elapsed = Math.max(0, (endTime || now) - startTime);
 
     const formatTime = (ms) => {
         const seconds = (ms / 1000).toFixed(1);

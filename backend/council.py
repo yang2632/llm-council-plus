@@ -8,6 +8,8 @@ from . import ollama_client
 from .config import get_council_models, get_chairman_model
 from .search import perform_web_search, SearchProvider
 from .settings import get_settings
+from .storage import get_attachments
+from .attachments import build_attachment_parts, build_attachment_text_context
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +84,13 @@ async def query_models_parallel(models: List[str], messages: List[Dict[str, str]
     return dict(results)
 
 
-async def stage1_collect_responses(user_query: str, search_context: str = "", request: Any = None) -> Any:
+async def stage1_collect_responses(
+    user_query: str,
+    search_context: str = "",
+    request: Any = None,
+    attachment_ids: List[str] | None = None,
+    conversation_id: str | None = None,
+) -> Any:
     """
     Stage 1: Collect individual responses from all council models.
 
@@ -118,7 +126,18 @@ async def stage1_collect_responses(user_query: str, search_context: str = "", re
         logger.warning(f"Error formatting Stage 1 prompt: {e}. Using fallback.")
         prompt = f"{search_context_block}Question: {user_query}" if search_context_block else user_query
 
-    messages = [{"role": "user", "content": prompt}]
+    attachment_parts: List[Dict[str, Any]] = []
+    if attachment_ids and conversation_id:
+        attachments = [item for item in get_attachments(conversation_id) if item["id"] in set(attachment_ids)]
+        attachment_text = build_attachment_text_context(attachments)
+        if attachment_text:
+            prompt = f"{prompt}\n\n{attachment_text}"
+        attachment_parts = build_attachment_parts(attachments)
+
+    if attachment_parts:
+        messages = [{"role": "user", "content": [{"type": "text", "text": prompt}, *attachment_parts]}]
+    else:
+        messages = [{"role": "user", "content": prompt}]
 
     # Prepare tasks for all models
     models = get_council_models()

@@ -127,6 +127,8 @@ function App() {
   // Load conversations on mount
   useEffect(() => {
     loadConversations();
+    // Initial conversation load should only run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Auto-save execution mode preference when changed
@@ -260,7 +262,7 @@ function App() {
     }
   };
 
-  const handleSendMessage = async (content, webSearch) => {
+  const handleSendMessage = async (content, webSearch, files = []) => {
     if (!currentConversationId) return;
 
     // Assign unique ID to this request to prevent race conditions
@@ -270,9 +272,18 @@ function App() {
     abortControllerRef.current = new AbortController();
 
     setIsLoading(true);
+    let optimisticMessagesAdded = false;
     try {
+      const uploadedAttachments = await Promise.all(
+        files.map((file) => api.uploadAttachment(currentConversationId, file))
+      );
+
       // Optimistically add user message to UI
-      const userMessage = { role: 'user', content };
+      const userMessage = {
+        role: 'user',
+        content,
+        attachments: uploadedAttachments,
+      };
       setCurrentConversation((prev) => ({
         ...prev,
         messages: [...prev.messages, userMessage],
@@ -310,11 +321,17 @@ function App() {
         ...prev,
         messages: [...prev.messages, assistantMessage],
       }));
+      optimisticMessagesAdded = true;
 
       // Send message with streaming
       await api.sendMessageStream(
         currentConversationId,
-        { content, webSearch, executionMode },
+        {
+          content,
+          webSearch,
+          executionMode,
+          attachments: uploadedAttachments.map((attachment) => attachment.id),
+        },
         (eventType, event) => {
           switch (eventType) {
             case 'search_start':
@@ -654,12 +671,16 @@ function App() {
         return;
       }
       console.error('Failed to send message:', error);
+      window.alert(error.message || '发送失败');
       // Remove optimistic messages on error
-      setCurrentConversation((prev) => ({
-        ...prev,
-        messages: prev.messages.slice(0, -2),
-      }));
+      if (optimisticMessagesAdded) {
+        setCurrentConversation((prev) => ({
+          ...prev,
+          messages: prev.messages.slice(0, -2),
+        }));
+      }
       setIsLoading(false);
+      return false;
     } finally {
       // Only clear the controller if this is still the current request
       // This prevents race conditions if user rapidly sends multiple messages
@@ -669,6 +690,7 @@ function App() {
       // Reload conversations to ensure title/messages are synced, even if aborted
       loadConversations();
     }
+    return true;
   };
 
   // Mobile sidebar handlers

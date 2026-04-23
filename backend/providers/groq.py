@@ -7,6 +7,7 @@ from .endpoint_utils import (
     get_openai_compatible_base_url,
     is_custom_endpoint,
 )
+from .message_parts import to_openai_compatible_messages
 from ..settings import get_settings
 
 
@@ -22,7 +23,7 @@ class GroqProvider(LLMProvider):
             settings.groq_base_url or "",
         )
 
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         api_key, configured_base_url = self._get_config()
         base_url = get_openai_compatible_base_url(configured_base_url, self.BASE_URL)
         custom_endpoint = is_custom_endpoint(configured_base_url, self.BASE_URL)
@@ -44,7 +45,7 @@ class GroqProvider(LLMProvider):
                     headers=headers,
                     json={
                         "model": model,
-                        "messages": messages,
+                        "messages": to_openai_compatible_messages(messages),
                         "temperature": temperature,
                         "stream": False,
                     }

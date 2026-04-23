@@ -10,6 +10,71 @@ import ExecutionModeToggle from './ExecutionModeToggle';
 import { api } from '../api';
 import './ChatInterface.css';
 
+const ACCEPTED_FILE_TYPES = '.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.markdown,.csv,.tsv,.json,.pdf,.docx,.xlsx';
+
+const getAttachmentKind = (attachment) => {
+    const name = attachment?.original_name || attachment?.name || '';
+    const mime = attachment?.content_type || attachment?.type || '';
+    const lowerName = name.toLowerCase();
+    const lowerMime = mime.toLowerCase();
+
+    if (attachment?.kind) return attachment.kind;
+    if (lowerMime.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(lowerName)) return 'image';
+    if (lowerMime.startsWith('text/') || /\.(txt|md|markdown|csv|tsv|json)$/.test(lowerName)) return 'text';
+    return 'document';
+};
+
+const AttachmentList = ({ attachments = [], conversationId, pending = false, onRemove }) => {
+    if (!attachments.length) return null;
+
+    return (
+        <div className={`attachment-list ${pending ? 'pending' : ''}`}>
+            {attachments.map((attachment, index) => {
+                const kind = getAttachmentKind(attachment);
+                const name = attachment.original_name || attachment.name;
+                const key = attachment.id || `${name}-${index}`;
+                const imageUrl = !pending && kind === 'image' && attachment.id
+                    ? api.getAttachmentContentUrl(conversationId, attachment.id)
+                    : null;
+
+                return (
+                    <div key={key} className={`attachment-chip attachment-chip-${kind}`}>
+                        {imageUrl ? (
+                            <img className="attachment-chip-preview" src={imageUrl} alt={name} />
+                        ) : (
+                            <span className="attachment-chip-icon">
+                                {kind === 'image' ? '🖼' : kind === 'text' ? '📄' : '📎'}
+                            </span>
+                        )}
+                        {!pending && attachment.id ? (
+                            <a
+                                className="attachment-chip-name"
+                                href={api.getAttachmentContentUrl(conversationId, attachment.id)}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {name}
+                            </a>
+                        ) : (
+                            <span className="attachment-chip-name">{name}</span>
+                        )}
+                        {onRemove && (
+                            <button
+                                type="button"
+                                className="attachment-chip-remove"
+                                onClick={() => onRemove(index)}
+                                aria-label={`移除 ${name}`}
+                            >
+                                ×
+                            </button>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
+
 export default function ChatInterface({
     conversation,
     onSendMessage,
@@ -25,8 +90,10 @@ export default function ChatInterface({
 }) {
     const [input, setInput] = useState('');
     const [webSearch, setWebSearch] = useState(false);
+    const [selectedFiles, setSelectedFiles] = useState([]);
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
+    const fileInputRef = useRef(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -47,11 +114,38 @@ export default function ChatInterface({
         }
     }, [conversation]);
 
-    const handleSubmit = (e) => {
+    const appendFiles = (files) => {
+        if (!files?.length) return;
+
+        setSelectedFiles((prev) => {
+            const existingKeys = new Set(prev.map((file) => `${file.name}:${file.size}:${file.lastModified}`));
+            const nextFiles = [...prev];
+
+            files.forEach((file) => {
+                const key = `${file.name}:${file.size}:${file.lastModified}`;
+                if (!existingKeys.has(key)) {
+                    existingKeys.add(key);
+                    nextFiles.push(file);
+                }
+            });
+
+            return nextFiles;
+        });
+    };
+
+    const handleFileSelection = (e) => {
+        appendFiles(Array.from(e.target.files || []));
+        e.target.value = '';
+    };
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        if (input.trim() && !isLoading) {
-            onSendMessage(input, webSearch);
-            setInput('');
+        if ((input.trim() || selectedFiles.length) && !isLoading) {
+            const success = await onSendMessage(input, webSearch, selectedFiles);
+            if (success) {
+                setInput('');
+                setSelectedFiles([]);
+            }
         }
     };
 
@@ -61,6 +155,18 @@ export default function ChatInterface({
             e.preventDefault();
             handleSubmit(e);
         }
+    };
+
+    const handlePaste = (e) => {
+        const files = Array.from(e.clipboardData?.files || []);
+        if (files.length > 0) {
+            e.preventDefault();
+            appendFiles(files);
+        }
+    };
+
+    const removeSelectedFile = (indexToRemove) => {
+        setSelectedFiles((prev) => prev.filter((_, index) => index !== indexToRemove));
     };
 
     if (!conversation) {
@@ -107,9 +213,15 @@ export default function ChatInterface({
 
                             <div className="message-content">
                                 {msg.role === 'user' ? (
-                                    <div className="markdown-content">
-                                        <ReactMarkdown>{msg.content}</ReactMarkdown>
-                                    </div>
+                                    <>
+                                        <div className="markdown-content">
+                                            <ReactMarkdown>{msg.content || '*[仅附件消息]*'}</ReactMarkdown>
+                                        </div>
+                                        <AttachmentList
+                                            attachments={msg.attachments || []}
+                                            conversationId={conversation.id}
+                                        />
+                                    </>
                                 ) : (
                                     <>
                                         {/* Search Loading */}
@@ -233,6 +345,23 @@ export default function ChatInterface({
                     </div>
                 ) : (
                     <form className="input-container" onSubmit={handleSubmit}>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept={ACCEPTED_FILE_TYPES}
+                            onChange={handleFileSelection}
+                            className="hidden-file-input"
+                            disabled={isLoading}
+                        />
+
+                        <AttachmentList
+                            attachments={selectedFiles}
+                            conversationId={conversation.id}
+                            pending
+                            onRemove={removeSelectedFile}
+                        />
+
                         <div className="input-row-top">
                             <label className={`search-toggle ${webSearch ? 'active' : ''}`} title="切换联网搜索">
                                 <input
@@ -246,12 +375,23 @@ export default function ChatInterface({
                                 {webSearch && <span className="search-label">已联网</span>}
                             </label>
 
+                            <button
+                                type="button"
+                                className="attachment-button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isLoading}
+                                title="添加文件或图片"
+                            >
+                                📎
+                            </button>
+
                             <textarea
                                 className="message-input"
-                                placeholder={isLoading ? "议会思考中..." : "向议会提问..."}
+                                placeholder={isLoading ? "议会思考中..." : "向议会提问，或附加文件/图片..."}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
+                                onPaste={handlePaste}
                                 disabled={isLoading}
                                 rows={1}
                                 style={{ height: 'auto', minHeight: '24px' }}
@@ -262,7 +402,7 @@ export default function ChatInterface({
                                     ⏹
                                 </button>
                             ) : (
-                                <button type="submit" className="send-button" disabled={!input.trim()}>
+                                <button type="submit" className="send-button" disabled={!input.trim() && selectedFiles.length === 0}>
                                     ➤
                                 </button>
                             )}

@@ -3,6 +3,7 @@
 import httpx
 from typing import List, Dict, Any
 from .base import LLMProvider
+from .message_parts import to_text_only_messages
 from ..settings import get_settings
 
 class DeepSeekProvider(LLMProvider):
@@ -14,7 +15,7 @@ class DeepSeekProvider(LLMProvider):
         settings = get_settings()
         return settings.deepseek_api_key or ""
 
-    async def query(self, model_id: str, messages: List[Dict[str, str]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
+    async def query(self, model_id: str, messages: List[Dict[str, Any]], timeout: float = 120.0, temperature: float = 0.7) -> Dict[str, Any]:
         api_key = self._get_api_key()
         if not api_key:
             return {"error": True, "error_message": "DeepSeek API key not configured"}
@@ -31,7 +32,7 @@ class DeepSeekProvider(LLMProvider):
                     },
                     json={
                         "model": model,
-                        "messages": messages,
+                        "messages": to_text_only_messages(messages),
                         "temperature": temperature
                     }
                 )

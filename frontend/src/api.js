@@ -30,7 +30,23 @@ const getApiBase = () => {
 
 const API_BASE = getApiBase();
 
+const fileToBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const [, base64 = ''] = result.split(',', 2);
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new Error(`Failed to read file: ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+
 export const api = {
+  getBaseUrl() {
+    return API_BASE;
+  },
+
   /**
    * List all conversations.
    */
@@ -84,6 +100,41 @@ export const api = {
       throw new Error('Failed to delete conversation');
     }
     return response.json();
+  },
+
+  async uploadAttachment(conversationId, file) {
+    const data_base64 = await fileToBase64(file);
+    const response = await fetch(
+      `${API_BASE}/api/conversations/${conversationId}/attachments`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          filename: file.name,
+          content_type: file.type || 'application/octet-stream',
+          data_base64,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      let message = `Failed to upload ${file.name}`;
+      try {
+        const data = await response.json();
+        message = data.detail || message;
+      } catch {
+        // Ignore JSON parse failures and keep the default message.
+      }
+      throw new Error(message);
+    }
+
+    return response.json();
+  },
+
+  getAttachmentContentUrl(conversationId, attachmentId) {
+    return `${API_BASE}/api/conversations/${conversationId}/attachments/${attachmentId}/content`;
   },
 
   /**
@@ -328,7 +379,7 @@ export const api = {
    * @returns {Promise<void>}
    */
   async sendMessageStream(conversationId, options, onEvent, signal) {
-    const { content, webSearch = false, executionMode = 'full' } = options;
+    const { content, webSearch = false, executionMode = 'full', attachments = [] } = options;
     const response = await fetch(
       `${API_BASE}/api/conversations/${conversationId}/message/stream?_t=${Date.now()}`,
       {
@@ -337,7 +388,12 @@ export const api = {
           'Content-Type': 'application/json',
           'Cache-Control': 'no-cache',
         },
-        body: JSON.stringify({ content, web_search: webSearch, execution_mode: executionMode }),
+        body: JSON.stringify({
+          content,
+          web_search: webSearch,
+          execution_mode: executionMode,
+          attachments,
+        }),
         signal,
         cache: 'no-store',
       }

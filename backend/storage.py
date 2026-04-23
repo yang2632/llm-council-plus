@@ -130,7 +130,8 @@ def create_conversation(conversation_id: str) -> Dict[str, Any]:
         "id": conversation_id,
         "created_at": datetime.utcnow().isoformat(),
         "title": "New Conversation",
-        "messages": []
+        "messages": [],
+        "attachments": [],
     }
 
     # Save to file
@@ -200,7 +201,7 @@ def list_conversations() -> List[Dict[str, Any]]:
     return index
 
 
-def add_user_message(conversation_id: str, content: str):
+def add_user_message(conversation_id: str, content: str, attachments: Optional[List[Dict[str, Any]]] = None):
     """
     Add a user message to a conversation.
 
@@ -212,12 +213,37 @@ def add_user_message(conversation_id: str, content: str):
     if conversation is None:
         raise ValueError(f"Conversation {conversation_id} not found")
 
-    conversation["messages"].append({
+    message = {
         "role": "user",
-        "content": content
-    })
+        "content": content,
+    }
+    if attachments:
+        message["attachments"] = attachments
+
+    conversation["messages"].append(message)
 
     save_conversation(conversation)
+
+
+def add_attachment(conversation_id: str, attachment: Dict[str, Any]):
+    """Persist attachment metadata on the conversation."""
+    conversation = get_conversation(conversation_id)
+    if conversation is None:
+        raise ValueError(f"Conversation {conversation_id} not found")
+
+    attachments = conversation.setdefault("attachments", [])
+    attachments = [item for item in attachments if item["id"] != attachment["id"]]
+    attachments.append(attachment)
+    conversation["attachments"] = attachments
+    save_conversation(conversation)
+
+
+def get_attachments(conversation_id: str) -> List[Dict[str, Any]]:
+    """Return attachment metadata for a conversation."""
+    conversation = get_conversation(conversation_id)
+    if conversation is None:
+        raise ValueError(f"Conversation {conversation_id} not found")
+    return conversation.get("attachments", [])
 
 
 def add_assistant_message(

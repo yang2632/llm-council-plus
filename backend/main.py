@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 import os
@@ -10,7 +10,7 @@ import uuid
 import json
 import asyncio
 
-from . import storage
+from . import attachments, storage
 from .council import generate_conversation_title, generate_search_query, stage1_collect_responses, stage2_collect_rankings, stage3_synthesize_final, calculate_aggregate_rankings, PROVIDERS
 from .search import perform_web_search, SearchProvider
 from .settings import get_settings, update_settings, Settings, DEFAULT_COUNCIL_MODELS, DEFAULT_CHAIRMAN_MODEL, AVAILABLE_MODELS
@@ -38,6 +38,14 @@ class SendMessageRequest(BaseModel):
     content: str
     web_search: bool = False
     execution_mode: str = "full"  # 'chat_only', 'chat_ranking', 'full'
+    attachments: List[str] = []
+
+
+class UploadAttachmentRequest(BaseModel):
+    """Request to upload an attachment for a conversation."""
+    filename: str
+    content_type: str
+    data_base64: str
 
 
 class ConversationMetadata(BaseModel):
@@ -94,6 +102,48 @@ async def delete_conversation(conversation_id: str):
     return {"status": "deleted"}
 
 
+@app.post("/api/conversations/{conversation_id}/attachments")
+async def upload_attachment(conversation_id: str, body: UploadAttachmentRequest):
+    """Upload and preprocess one attachment for a conversation."""
+    conversation = storage.get_conversation(conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    try:
+        attachment = attachments.store_attachment(
+            conversation_id=conversation_id,
+            filename=body.filename,
+            content_type=body.content_type,
+            data_base64=body.data_base64,
+        )
+        storage.add_attachment(conversation_id, attachment)
+        return attachment
+    except attachments.AttachmentError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.get("/api/conversations/{conversation_id}/attachments/{attachment_id}/content")
+async def get_attachment_content(conversation_id: str, attachment_id: str):
+    """Serve stored attachment content for previews/downloads."""
+    conversation = storage.get_conversation(conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    attachment = next((item for item in storage.get_attachments(conversation_id) if item["id"] == attachment_id), None)
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+
+    try:
+        path = attachments.safe_attachment_path(attachments.UPLOADS_DIR, attachment)
+    except attachments.AttachmentError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Attachment file not found")
+
+    return FileResponse(path, media_type=attachment["content_type"], filename=attachment["original_name"])
+
+
 @app.post("/api/conversations/{conversation_id}/message/stream")
 async def send_message_stream(conversation_id: str, body: SendMessageRequest, request: Request):
     """Send a message and stream the 3-stage council process."""
@@ -121,9 +171,13 @@ async def send_message_stream(conversation_id: str, body: SendMessageRequest, re
             stage3_result = None
             label_to_model = {}
             aggregate_rankings = {}
+            selected_attachments = [
+                item for item in storage.get_attachments(conversation_id)
+                if item["id"] in set(body.attachments)
+            ]
             
             # Add user message
-            storage.add_user_message(conversation_id, body.content)
+            storage.add_user_message(conversation_id, body.content, selected_attachments)
 
             # Start title generation in parallel (don't await yet)
             title_task = None
@@ -186,7 +240,13 @@ async def send_message_stream(conversation_id: str, body: SendMessageRequest, re
             
             total_models = 0
             
-            async for item in stage1_collect_responses(body.content, search_context, request):
+            async for item in stage1_collect_responses(
+                body.content,
+                search_context,
+                request,
+                attachment_ids=body.attachments,
+                conversation_id=conversation_id,
+            ):
                 if isinstance(item, int):
                     total_models = item
                     print(f"DEBUG: Sending stage1_init with total={total_models}")
