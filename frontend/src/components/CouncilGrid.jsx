@@ -19,11 +19,12 @@ const PROVIDER_CONFIG = {
     google: { color: '#4285f4', label: 'Google', logo: googleLogo },
     mistral: { color: '#fcd34d', label: 'Mistral', logo: mistralLogo },
     groq: { color: '#f55036', label: 'Groq', logo: groqLogo },
-    ollama: { color: '#ffffff', label: 'Local', logo: ollamaLogo },
+    grok: { color: '#f55036', label: 'Grok', logo: groqLogo },
+    ollama: { color: '#ffffff', label: '本地', logo: ollamaLogo },
     deepseek: { color: '#4e61e6', label: 'DeepSeek', logo: deepseekLogo },
     openrouter: { color: '#7f5af0', label: 'OpenRouter', logo: openrouterLogo },
-    custom: { color: '#06b6d4', label: 'Custom', logo: customLogo },
-    default: { color: '#888888', label: 'Model', logo: null, icon: '🤖' }
+    custom: { color: '#06b6d4', label: '自定义', logo: customLogo },
+    default: { color: '#888888', label: '模型', logo: null, icon: '🤖' }
 };
 
 const getProviderInfo = (modelId) => {
@@ -33,7 +34,10 @@ const getProviderInfo = (modelId) => {
     // Check for provider prefixes FIRST (order matters!)
     if (id.startsWith('custom:')) return PROVIDER_CONFIG.custom;
     if (id.startsWith('ollama:')) return PROVIDER_CONFIG.ollama;
-    if (id.startsWith('groq:')) return PROVIDER_CONFIG.groq;
+    if (id.startsWith('groq:')) {
+        if (id.includes('grok')) return PROVIDER_CONFIG.grok;
+        return PROVIDER_CONFIG.groq;
+    }
 
     // OpenRouter handling
     if (id.startsWith('openrouter:') || id.includes('openrouter')) return PROVIDER_CONFIG.openrouter;
@@ -58,8 +62,8 @@ const getProviderInfo = (modelId) => {
 };
 
 const getModelDisplayName = (modelId) => {
-    if (!modelId) return 'Model';
-    if (modelId.startsWith('placeholder')) return 'Council Member';
+    if (!modelId) return '模型';
+    if (modelId.startsWith('placeholder')) return '议会成员';
 
     let name = modelId;
 
@@ -185,7 +189,7 @@ export default function CouncilGrid({
                         onMouseMove={handleMouseMove}
                         onMouseLeave={handleMouseLeave}
                     >
-                        <div className="role-badge member">Member #{index + 1}</div>
+                        <div className="role-badge member">成员 #{index + 1}</div>
                         <div className="council-avatar">
                             {info.logo ? (
                                 <img src={info.logo} alt={info.label} className="provider-logo" />
@@ -209,11 +213,11 @@ export default function CouncilGrid({
             <div
                 className={`council-card chairman ${status === 'thinking' ? 'waiting' : 'ready'}`}
                 style={{ '--provider-color': (status !== 'thinking' && chairman) ? getProviderInfo(chairman).color : '#94a3b8' }}
-                onMouseEnter={(e) => status !== 'thinking' && handleMouseEnter(e, chairman || 'Chairman')}
+                onMouseEnter={(e) => status !== 'thinking' && handleMouseEnter(e, chairman || '主席')}
                 onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
             >
-                <div className="role-badge chairman">Chairman</div>
+                <div className="role-badge chairman">主席</div>
                 <div className="council-avatar">
                     {status !== 'thinking' && chairmanInfo && chairmanInfo.logo ? (
                         <img
@@ -227,10 +231,10 @@ export default function CouncilGrid({
                 </div>
                 <div className="council-info">
                     <span className="model-name">
-                        {status === 'thinking' ? 'Verdict Pending' : (chairman ? getModelDisplayName(chairman) : 'Model')}
+                        {status === 'thinking' ? '等待裁决' : (chairman ? getModelDisplayName(chairman) : '模型')}
                     </span>
                     <span className="provider-label">
-                        {status === 'thinking' ? 'Waiting...' : 'Final Verdict'}
+                        {status === 'thinking' ? '等待中...' : '最终裁决'}
                     </span>
                 </div>
             </div>

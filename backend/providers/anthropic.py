@@ -105,7 +105,7 @@ class AnthropicProvider(LLMProvider):
         except Exception:
             return []
 
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: str | None = None) -> Dict[str, Any]:
         try:
             # Test with a cheap call
             async with httpx.AsyncClient(timeout=10.0) as client:

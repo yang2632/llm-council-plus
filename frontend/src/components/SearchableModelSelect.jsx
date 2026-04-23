@@ -8,7 +8,7 @@ export default function SearchableModelSelect({
   models,
   value,
   onChange,
-  placeholder = "Search and select a model...",
+  placeholder = "搜索并选择模型...",
   isDisabled = false,
   isLoading = false,
   allModels = null, // Optional: all models to find current value if filtered out
@@ -20,13 +20,16 @@ export default function SearchableModelSelect({
     // Use source field if available, otherwise fallback to provider check
     const isOpenRouter = model.source === 'openrouter' || model.provider === 'OpenRouter';
     const isOllama = model.id?.startsWith('ollama:') || model.provider === 'Ollama';
+    const isGrok = model.id?.startsWith('groq:grok') || model.name?.includes('[Grok]');
 
     if (isOpenRouter) {
-      groupLabel = 'OpenRouter (Cloud)';
+      groupLabel = 'OpenRouter（云端）';
     } else if (isOllama) {
-      groupLabel = 'Local (Ollama)';
+      groupLabel = '本地（Ollama）';
+    } else if (isGrok) {
+      groupLabel = 'Grok（直连）';
     } else {
-      groupLabel = `${model.provider || 'Direct'} (Direct)`;
+      groupLabel = `${model.provider || '直连'}（直连）`;
     }
 
     if (!acc[groupLabel]) {
@@ -42,10 +45,10 @@ export default function SearchableModelSelect({
 
   // Convert to react-select grouped format
   const providerOrder = [
-    'OpenAI (Direct)', 'Anthropic (Direct)', 'Google (Direct)', 'Mistral (Direct)', 'DeepSeek (Direct)',
-    'Groq (Direct)',
-    'OpenRouter (Cloud)',
-    'Local (Ollama)'
+    'OpenAI（直连）', 'Anthropic（直连）', 'Google（直连）', 'Mistral（直连）', 'DeepSeek（直连）',
+    'Grok（直连）', 'Groq（直连）',
+    'OpenRouter（云端）',
+    '本地（Ollama）'
   ];
 
   const options = Object.keys(groupedOptions)
@@ -193,8 +196,8 @@ export default function SearchableModelSelect({
       isSearchable
       styles={customStyles}
       classNamePrefix="model-select"
-      noOptionsMessage={() => "No models found"}
-      loadingMessage={() => "Loading models..."}
+      noOptionsMessage={() => "没有找到模型"}
+      loadingMessage={() => "正在加载模型..."}
       filterOption={(option, inputValue) => {
         if (!inputValue) return true;
         const searchLower = inputValue.toLowerCase();

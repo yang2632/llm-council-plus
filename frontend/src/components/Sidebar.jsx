@@ -19,7 +19,7 @@ export default function Sidebar({
   // Filter conversations by title
   const filteredConversations = conversations.filter(conv => {
     if (!searchQuery.trim()) return true;
-    const title = conv.title || 'New Conversation';
+    const title = conv.title || '新对话';
     return title.toLowerCase().includes(searchQuery.toLowerCase());
   });
 
@@ -51,7 +51,7 @@ export default function Sidebar({
       
       <div className={`sidebar ${isOpen ? 'open' : ''}`}>
         {/* Mobile close button */}
-        <button className="sidebar-close-btn" onClick={onClose} aria-label="Close menu">
+        <button className="sidebar-close-btn" onClick={onClose} aria-label="关闭菜单">
           ×
         </button>
         
@@ -64,7 +64,7 @@ export default function Sidebar({
         <button
           className="icon-button"
           onClick={onOpenSettings}
-          title="Settings"
+          title="设置"
         >
           ⚙️
         </button>
@@ -78,7 +78,7 @@ export default function Sidebar({
           disabled={isLoading}
         >
           <span className="btn-icon">+</span>
-          <span className="btn-text">New Discussion</span>
+          <span className="btn-text">新建对话</span>
         </button>
       </div>
 
@@ -87,7 +87,7 @@ export default function Sidebar({
         <input
           type="text"
           className="search-input"
-          placeholder="Search conversations..."
+          placeholder="搜索对话..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -95,7 +95,7 @@ export default function Sidebar({
           <button 
             className="search-clear" 
             onClick={() => setSearchQuery('')}
-            title="Clear search"
+            title="清空搜索"
           >
             ×
           </button>
@@ -105,7 +105,7 @@ export default function Sidebar({
       <div className="conversation-list">
         {filteredConversations.length === 0 ? (
           <div className="sidebar-empty-state">
-            {searchQuery ? 'No matching conversations' : 'No history'}
+            {searchQuery ? '没有匹配的对话' : '暂无历史记录'}
           </div>
         ) : (
           filteredConversations.map((conv) => (
@@ -115,27 +115,27 @@ export default function Sidebar({
               onClick={() => onSelectConversation(conv.id)}
             >
               <div className="conversation-title">
-                {conv.title || 'New Conversation'}
+                {conv.title || '新对话'}
               </div>
               <div className="conversation-meta">
                 <span>{new Date(conv.created_at).toLocaleDateString()}</span>
                 {isLoading && conv.id === currentConversationId ? (
                   <button className="stop-generation-btn small" onClick={handleAbortClick}>
-                    Stop
+                    停止
                   </button>
                 ) : confirmingDelete === conv.id ? (
                   <div className="delete-confirm">
                     <button
                       className="confirm-yes-btn"
                       onClick={(e) => handleConfirmDelete(e, conv.id)}
-                      title="Confirm delete"
+                      title="确认删除"
                     >
                       ✓
                     </button>
                     <button
                       className="confirm-no-btn"
                       onClick={handleCancelDelete}
-                      title="Cancel"
+                      title="取消"
                     >
                       ✕
                     </button>
@@ -144,7 +144,7 @@ export default function Sidebar({
                   <button
                     className="delete-btn"
                     onClick={(e) => handleDeleteClick(e, conv.id)}
-                    title="Delete conversation"
+                    title="删除对话"
                   >
                     🗑️
                   </button>

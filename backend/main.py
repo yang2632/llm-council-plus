@@ -314,6 +314,9 @@ class UpdateSettingsRequest(BaseModel):
     """Request to update settings."""
     search_provider: Optional[str] = None
     search_keyword_extraction: Optional[str] = None
+    search_result_count: Optional[int] = None
+    search_hybrid_mode: Optional[bool] = None
+    show_free_only: Optional[bool] = None
     ollama_base_url: Optional[str] = None
     full_content_results: Optional[int] = None
 
@@ -333,6 +336,9 @@ class UpdateSettingsRequest(BaseModel):
     mistral_api_key: Optional[str] = None
     deepseek_api_key: Optional[str] = None
     groq_api_key: Optional[str] = None
+    openai_base_url: Optional[str] = None
+    google_base_url: Optional[str] = None
+    groq_base_url: Optional[str] = None
 
     # Enabled Providers
     enabled_providers: Optional[Dict[str, bool]] = None
@@ -374,12 +380,18 @@ async def get_app_settings():
     return {
         "search_provider": settings.search_provider,
         "search_keyword_extraction": settings.search_keyword_extraction,
+        "search_result_count": settings.search_result_count,
+        "search_hybrid_mode": settings.search_hybrid_mode,
+        "show_free_only": settings.show_free_only,
         "ollama_base_url": settings.ollama_base_url,
         "full_content_results": settings.full_content_results,
 
         # Custom Endpoint
         "custom_endpoint_name": settings.custom_endpoint_name,
         "custom_endpoint_url": settings.custom_endpoint_url,
+        "openai_base_url": settings.openai_base_url,
+        "google_base_url": settings.google_base_url,
+        "groq_base_url": settings.groq_base_url,
         # Don't send the API key to frontend for security
 
         # API Key Status
@@ -417,6 +429,7 @@ async def get_app_settings():
         "stage1_prompt": settings.stage1_prompt,
         "stage2_prompt": settings.stage2_prompt,
         "stage3_prompt": settings.stage3_prompt,
+        "execution_mode": settings.execution_mode,
     }
 
 
@@ -465,6 +478,20 @@ async def update_app_settings(request: UpdateSettingsRequest):
             )
         updates["search_keyword_extraction"] = request.search_keyword_extraction
 
+    if request.search_result_count is not None:
+        if request.search_result_count < 5 or request.search_result_count > 15:
+            raise HTTPException(
+                status_code=400,
+                detail="search_result_count must be between 5 and 15"
+            )
+        updates["search_result_count"] = request.search_result_count
+
+    if request.search_hybrid_mode is not None:
+        updates["search_hybrid_mode"] = request.search_hybrid_mode
+
+    if request.show_free_only is not None:
+        updates["show_free_only"] = request.show_free_only
+
     if request.ollama_base_url is not None:
         updates["ollama_base_url"] = request.ollama_base_url
 
@@ -475,6 +502,12 @@ async def update_app_settings(request: UpdateSettingsRequest):
         updates["custom_endpoint_url"] = request.custom_endpoint_url
     if request.custom_endpoint_api_key is not None:
         updates["custom_endpoint_api_key"] = request.custom_endpoint_api_key
+    if request.openai_base_url is not None:
+        updates["openai_base_url"] = request.openai_base_url
+    if request.google_base_url is not None:
+        updates["google_base_url"] = request.google_base_url
+    if request.groq_base_url is not None:
+        updates["groq_base_url"] = request.groq_base_url
 
     if request.full_content_results is not None:
         # Validate range
@@ -587,12 +620,18 @@ async def update_app_settings(request: UpdateSettingsRequest):
     return {
         "search_provider": settings.search_provider,
         "search_keyword_extraction": settings.search_keyword_extraction,
+        "search_result_count": settings.search_result_count,
+        "search_hybrid_mode": settings.search_hybrid_mode,
+        "show_free_only": settings.show_free_only,
         "ollama_base_url": settings.ollama_base_url,
         "full_content_results": settings.full_content_results,
 
         # Custom Endpoint
         "custom_endpoint_name": settings.custom_endpoint_name,
         "custom_endpoint_url": settings.custom_endpoint_url,
+        "openai_base_url": settings.openai_base_url,
+        "google_base_url": settings.google_base_url,
+        "groq_base_url": settings.groq_base_url,
 
         # API Key Status
         "serper_api_key_set": bool(settings.serper_api_key),
@@ -618,11 +657,13 @@ async def update_app_settings(request: UpdateSettingsRequest):
         # Remote/Local filters
         "council_member_filters": settings.council_member_filters,
         "chairman_filter": settings.chairman_filter,
+        "search_query_filter": settings.search_query_filter,
 
         # Prompts
         "stage1_prompt": settings.stage1_prompt,
         "stage2_prompt": settings.stage2_prompt,
         "stage3_prompt": settings.stage3_prompt,
+        "execution_mode": settings.execution_mode,
     }
 
 
@@ -757,7 +798,8 @@ class TestOpenRouterRequest(BaseModel):
 class TestProviderRequest(BaseModel):
     """Request to test a specific provider's API key."""
     provider_id: str
-    api_key: str
+    api_key: Optional[str] = None
+    base_url: Optional[str] = None
 
 
 @app.post("/api/settings/test-provider")
@@ -769,20 +811,25 @@ async def test_provider_api(request: TestProviderRequest):
     if request.provider_id not in PROVIDERS:
         raise HTTPException(status_code=400, detail="Invalid provider ID")
         
-    api_key = request.api_key
+    settings = get_settings()
+    api_key = request.api_key or ""
+    base_url = request.base_url or ""
+
     if not api_key:
-        # Try to get from settings
-        settings = get_settings()
-        # Map provider_id to setting key (e.g. 'openai' -> 'openai_api_key')
         setting_key = f"{request.provider_id}_api_key"
         if hasattr(settings, setting_key):
-             api_key = getattr(settings, setting_key)
-    
-    if not api_key:
-         return {"success": False, "message": "No API key provided or configured"}
+             api_key = getattr(settings, setting_key) or ""
+
+    if not base_url:
+        base_url_key = f"{request.provider_id}_base_url"
+        if hasattr(settings, base_url_key):
+             base_url = getattr(settings, base_url_key) or ""
+
+    if not api_key and not base_url:
+         return {"success": False, "message": "No API key or custom endpoint configured"}
 
     provider = PROVIDERS[request.provider_id]
-    return await provider.validate_key(api_key)
+    return await provider.validate_key(api_key, base_url)
 
 
 class TestOllamaRequest(BaseModel):

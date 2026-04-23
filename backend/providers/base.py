@@ -32,12 +32,13 @@ class LLMProvider(ABC):
         pass
 
     @abstractmethod
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: Optional[str] = None) -> Dict[str, Any]:
         """
         Validate the provided API key.
         
         Args:
             api_key: The API key to test.
+            base_url: Optional provider base URL override.
             
         Returns:
             Dict with 'success' (bool) and 'message' (str).

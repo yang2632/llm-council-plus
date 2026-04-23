@@ -74,15 +74,15 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
             <div className="stage-header">
                 <div className="stage-title">
                     <span className="stage-icon">⚖️</span>
-                    Stage 2: Peer Rankings
+                    第 2 阶段：互评排序
                 </div>
-                <StageTimer startTime={startTime} endTime={endTime} label="Duration" />
+                <StageTimer startTime={startTime} endTime={endTime} label="耗时" />
             </div>
 
-            <h4>Raw Evaluations</h4>
+            <h4>原始评估</h4>
             <p className="stage-description">
-                Each model evaluated all responses (anonymized as Response A, B, C, etc.) and provided rankings.
-                Below, model names are shown in <strong>bold</strong> for readability, but the original evaluation used anonymous labels.
+                每个模型都会对所有回答进行匿名评估（Response A、B、C...）并给出排序。
+                为了方便阅读，下面会把模型名替换成 <strong>粗体</strong>，但原始输入仍然是匿名标签。
             </p>
 
             {/* Avatar Tabs */}
@@ -112,14 +112,14 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
             <div className="tab-content glass-panel">
                 <div className="model-header">
                     <div className="model-identity">
-                        <span className="model-avatar" style={{ backgroundColor: hasError ? '#ef4444' : currentVisuals.color }}>
-                            {currentVisuals.icon}
-                        </span>
-                        <div className="model-info">
-                            <span className="model-name-large">{currentRanking.model || 'Unknown Model'}</span>
-                            <span className="model-provider-badge" style={{ borderColor: currentVisuals.color, color: currentVisuals.color }}>
-                                {currentVisuals.name}
+                            <span className="model-avatar" style={{ backgroundColor: hasError ? '#ef4444' : currentVisuals.color }}>
+                                {currentVisuals.icon}
                             </span>
+                            <div className="model-info">
+                                <span className="model-name-large">{currentRanking.model || '未知模型'}</span>
+                                <span className="model-provider-badge" style={{ borderColor: currentVisuals.color, color: currentVisuals.color }}>
+                                    {currentVisuals.name}
+                                </span>
                         </div>
                     </div>
 
@@ -128,26 +128,26 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
                             <button
                                 className={`copy-button ${isCopied ? 'copied' : ''}`}
                                 onClick={handleCopy}
-                                title="Copy to clipboard"
+                                title="复制到剪贴板"
                             >
                                 {isCopied ? (
                                     <>
                                         <span className="icon">✓</span>
-                                        <span className="label">Copied</span>
+                                        <span className="label">已复制</span>
                                     </>
                                 ) : (
                                     <>
                                         <span className="icon">📋</span>
-                                        <span className="label">Copy</span>
+                                        <span className="label">复制</span>
                                     </>
                                 )}
                             </button>
                         )}
 
                         {hasError ? (
-                            <span className="model-status error">Failed</span>
+                            <span className="model-status error">失败</span>
                         ) : (
-                            <span className="model-status success">Completed</span>
+                            <span className="model-status success">完成</span>
                         )}
                     </div>
                 </div>
@@ -156,8 +156,8 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
                     <div className="response-error">
                         <div className="error-icon">⚠️</div>
                         <div className="error-details">
-                            <div className="error-title">Model Failed to Respond</div>
-                            <div className="error-message">{currentRanking?.error_message || 'Unknown error'}</div>
+                            <div className="error-title">模型没有成功返回结果</div>
+                            <div className="error-message">{currentRanking?.error_message || '未知错误'}</div>
                         </div>
                     </div>
                 ) : (
@@ -175,13 +175,12 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
                         {currentRanking?.parsed_ranking &&
                             currentRanking.parsed_ranking.length > 0 && (
                                 <div className="parsed-ranking">
-                                    <strong>Extracted Ranking:</strong>
+                                    <strong>解析出的排序：</strong>
                                     <span className="info-tooltip-container">
                                         <span className="info-icon">?</span>
                                         <span className="info-tooltip">
-                                            This is the ranking parsed from the model's text response.
-                                            It's used to calculate the aggregate rankings below.
-                                            Compare with the text above to verify the system correctly understood the model's ranking.
+                                            这是从模型原文里自动解析出来的排序结果。
+                                            系统会用它来计算下面的综合排行榜。
                                         </span>
                                     </span>
                                     <ol>
@@ -201,9 +200,9 @@ export default function Stage2({ rankings, labelToModel, aggregateRankings, star
 
             {aggregateRankings && aggregateRankings.length > 0 && (
                 <div className="aggregate-rankings">
-                    <h4>🏆 Visual Leaderboard</h4>
+                    <h4>🏆 综合榜单</h4>
                     <p className="stage-description">
-                        Combined results across all peer evaluations. Bar length corresponds to average rank value.
+                        汇总所有互评结果后的综合排名。条形越长，平均名次越高。
                     </p>
                     <div className="aggregate-list">
                         {aggregateRankings.map((agg, index) => {
@@ -260,7 +259,7 @@ export function Stage2Skeleton() {
             <div className="stage-header">
                 <div className="stage-title">
                     <span className="stage-icon">⚖️</span>
-                    Stage 2: Peer Rankings
+                    第 2 阶段：互评排序
                 </div>
                 <div className="stage-timer-skeleton">
                     <Skeleton variant="text" width="60px" />

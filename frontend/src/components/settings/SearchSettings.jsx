@@ -4,28 +4,28 @@ const SEARCH_PROVIDERS = [
     {
         id: 'duckduckgo',
         name: 'DuckDuckGo',
-        description: 'Hybrid web + news search with smart optimization. Fast and free.',
+        description: '网页 + 新闻混合搜索，带智能优化。免费且速度快。',
         requiresKey: false,
         keyType: null,
     },
     {
         id: 'serper',
         name: 'Serper (Google)',
-        description: 'Real Google search results. 2,500 free queries. Fast and accurate.',
+        description: '真实 Google 搜索结果。免费额度 2,500 次，速度快，结果准。',
         requiresKey: true,
         keyType: 'serper',
     },
     {
         id: 'tavily',
         name: 'Tavily',
-        description: 'Purpose-built for LLMs. Returns rich, relevant content. Requires API key.',
+        description: '专为 LLM 设计，返回更丰富、更相关的内容。需要 API Key。',
         requiresKey: true,
         keyType: 'tavily',
     },
     {
         id: 'brave',
         name: 'Brave Search',
-        description: 'Privacy-focused search. 2,000 free queries/month. Requires API key.',
+        description: '注重隐私的搜索。每月 2,000 次免费查询。需要 API Key。',
         requiresKey: true,
         keyType: 'brave',
     },
@@ -69,7 +69,7 @@ export default function SearchSettings({
 }) {
     return (
         <section className="settings-section">
-            <h3>Web Search Provider</h3>
+            <h3>联网搜索</h3>
             <div className="provider-options">
                 {SEARCH_PROVIDERS.map(provider => (
                     <div key={provider.id} className={`provider-option-container ${selectedSearchProvider === provider.id ? 'selected' : ''}`}>
@@ -93,7 +93,7 @@ export default function SearchSettings({
                                 <div className="api-key-input-row">
                                     <input
                                         type="password"
-                                        placeholder={settings?.serper_api_key_set ? '••••••••••••••••' : 'Enter Serper API key'}
+                                        placeholder={settings?.serper_api_key_set ? '••••••••••••••••' : '输入 Serper API Key'}
                                         value={serperApiKey}
                                         onChange={e => {
                                             setSerperApiKey(e.target.value);
@@ -107,11 +107,11 @@ export default function SearchSettings({
                                         onClick={handleTestSerper}
                                         disabled={isTestingSerper || (!serperApiKey && !settings?.serper_api_key_set)}
                                     >
-                                        {isTestingSerper ? 'Testing...' : (settings?.serper_api_key_set && !serperApiKey ? 'Retest' : 'Test')}
+                                        {isTestingSerper ? '测试中...' : (settings?.serper_api_key_set && !serperApiKey ? '重测' : '测试')}
                                     </button>
                                 </div>
                                 {settings?.serper_api_key_set && !serperApiKey && (
-                                    <div className="key-status set">✓ API key configured</div>
+                                    <div className="key-status set">✓ 已配置 API Key</div>
                                 )}
                                 {serperTestResult && (
                                     <div className={`test-result ${serperTestResult.success ? 'success' : 'error'}`}>
@@ -125,7 +125,7 @@ export default function SearchSettings({
                                     className="api-key-link"
                                     style={{ marginTop: '8px', display: 'inline-block', fontSize: '12px', color: '#60a5fa' }}
                                 >
-                                    Get API key at serper.dev →
+                                    去 serper.dev 获取 API Key →
                                 </a>
                             </div>
                         )}
@@ -136,7 +136,7 @@ export default function SearchSettings({
                                 <div className="api-key-input-row">
                                     <input
                                         type="password"
-                                        placeholder={settings?.tavily_api_key_set ? '••••••••••••••••' : 'Enter Tavily API key'}
+                                        placeholder={settings?.tavily_api_key_set ? '••••••••••••••••' : '输入 Tavily API Key'}
                                         value={tavilyApiKey}
                                         onChange={e => {
                                             setTavilyApiKey(e.target.value);
@@ -150,11 +150,11 @@ export default function SearchSettings({
                                         onClick={handleTestTavily}
                                         disabled={isTestingTavily || (!tavilyApiKey && !settings?.tavily_api_key_set)}
                                     >
-                                        {isTestingTavily ? 'Testing...' : (settings?.tavily_api_key_set && !tavilyApiKey ? 'Retest' : 'Test')}
+                                        {isTestingTavily ? '测试中...' : (settings?.tavily_api_key_set && !tavilyApiKey ? '重测' : '测试')}
                                     </button>
                                 </div>
                                 {settings?.tavily_api_key_set && !tavilyApiKey && (
-                                    <div className="key-status set">✓ API key configured</div>
+                                    <div className="key-status set">✓ 已配置 API Key</div>
                                 )}
                                 {tavilyTestResult && (
                                     <div className={`test-result ${tavilyTestResult.success ? 'success' : 'error'}`}>
@@ -170,7 +170,7 @@ export default function SearchSettings({
                                 <div className="api-key-input-row">
                                     <input
                                         type="password"
-                                        placeholder={settings?.brave_api_key_set ? '••••••••••••••••' : 'Enter Brave API key'}
+                                        placeholder={settings?.brave_api_key_set ? '••••••••••••••••' : '输入 Brave API Key'}
                                         value={braveApiKey}
                                         onChange={e => {
                                             setBraveApiKey(e.target.value);
@@ -184,11 +184,11 @@ export default function SearchSettings({
                                         onClick={handleTestBrave}
                                         disabled={isTestingBrave || (!braveApiKey && !settings?.brave_api_key_set)}
                                     >
-                                        {isTestingBrave ? 'Testing...' : (settings?.brave_api_key_set && !braveApiKey ? 'Retest' : 'Test')}
+                                        {isTestingBrave ? '测试中...' : (settings?.brave_api_key_set && !braveApiKey ? '重测' : '测试')}
                                     </button>
                                 </div>
                                 {settings?.brave_api_key_set && !braveApiKey && (
-                                    <div className="key-status set">✓ API key configured</div>
+                                    <div className="key-status set">✓ 已配置 API Key</div>
                                 )}
                                 {braveTestResult && (
                                     <div className={`test-result ${braveTestResult.success ? 'success' : 'error'}`}>
@@ -202,10 +202,10 @@ export default function SearchSettings({
             </div>
 
             <div className="full-content-section">
-                <label>Full Article Fetch (Jina AI)</label>
+                <label>全文抓取（Jina AI）</label>
                 <p className="setting-description">
-                    Uses Jina AI to read the full text of the top search results.
-                    <strong> Set to 0 to disable.</strong>
+                    使用 Jina AI 读取靠前搜索结果的全文。
+                    <strong> 设为 0 即关闭。</strong>
                 </p>
                 <div className="full-content-input-row">
                     <input
@@ -216,29 +216,29 @@ export default function SearchSettings({
                         onChange={e => setFullContentResults(parseInt(e.target.value, 10))}
                         className="full-content-slider"
                     />
-                    <span className="full-content-value">{fullContentResults} results</span>
+                    <span className="full-content-value">{fullContentResults} 条结果</span>
                 </div>
             </div>
 
             {/* DuckDuckGo-specific optimization settings */}
             {selectedSearchProvider === 'duckduckgo' && (
                 <div className="ddg-optimization-section" style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                    <label>DuckDuckGo Optimization</label>
+                    <label>DuckDuckGo 优化</label>
                     <p className="setting-description">
-                        DuckDuckGo includes built-in intelligent query processing that automatically:
+                        DuckDuckGo 内置了智能查询处理，会自动：
                     </p>
                     <ul className="feature-list" style={{ margin: '8px 0 12px 20px', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-                        <li>Removes conversational fluff from your prompts</li>
-                        <li>Detects query intent (news, factual, comparison)</li>
-                        <li>Adds temporal context for current events</li>
-                        <li>Reranks results by relevance</li>
+                        <li>去掉提示词里的口语化废话</li>
+                        <li>识别查询意图（新闻、事实、对比）</li>
+                        <li>为时效性问题补充时间上下文</li>
+                        <li>按相关性重排结果</li>
                     </ul>
 
                     {/* Result Count Slider */}
                     <div className="result-count-section" style={{ marginTop: '16px' }}>
                         <div className="setting-row">
-                            <span className="setting-label">Search Result Count</span>
-                            <span className="setting-value">{searchResultCount} results</span>
+                            <span className="setting-label">搜索结果数量</span>
+                            <span className="setting-value">{searchResultCount} 条</span>
                         </div>
                         <input
                             type="range"
@@ -248,7 +248,7 @@ export default function SearchSettings({
                             onChange={e => setSearchResultCount(parseInt(e.target.value, 10))}
                             className="full-content-slider"
                         />
-                        <p className="setting-hint">More results = better coverage but slower. Default: 8</p>
+                        <p className="setting-hint">结果越多覆盖越全，但速度更慢。默认 8 条。</p>
                     </div>
 
                     {/* Hybrid Mode Toggle */}
@@ -259,10 +259,10 @@ export default function SearchSettings({
                                 checked={searchHybridMode}
                                 onChange={e => setSearchHybridMode(e.target.checked)}
                             />
-                            <span className="toggle-label">Hybrid Search (Web + News)</span>
+                            <span className="toggle-label">混合搜索（网页 + 新闻）</span>
                         </label>
                         <p className="setting-hint" style={{ marginTop: '4px', marginLeft: '28px' }}>
-                            Combines general web results with recent news for better coverage of current events.
+                            同时结合网页结果和近期新闻，更适合处理时效性问题。
                         </p>
                     </div>
                 </div>
@@ -271,9 +271,9 @@ export default function SearchSettings({
             {/* Search Query Processing - only show for Tavily/Brave since DuckDuckGo has built-in optimization */}
             {selectedSearchProvider !== 'duckduckgo' && (
                 <div className="keyword-extraction-section" style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                    <label>Search Query Processing</label>
+                    <label>搜索查询处理</label>
                     <p className="setting-description">
-                        Choose how your prompt is sent to the search engine.
+                        选择提示词如何发送给搜索引擎。
                     </p>
 
                     <div className="provider-options">
@@ -287,9 +287,9 @@ export default function SearchSettings({
                                     onChange={() => setSearchKeywordExtraction('direct')}
                                 />
                                 <div className="provider-info">
-                                    <span className="provider-name">Direct (Recommended)</span>
+                                    <span className="provider-name">直接发送（推荐）</span>
                                     <span className="provider-description">
-                                        Send your exact query to the search engine. Best for modern semantic search engines like Tavily and Brave.
+                                        直接把原始问题发送给搜索引擎。适合 Tavily、Brave 这类语义搜索服务。
                                     </span>
                                 </div>
                             </label>
@@ -305,9 +305,9 @@ export default function SearchSettings({
                                     onChange={() => setSearchKeywordExtraction('yake')}
                                 />
                                 <div className="provider-info">
-                                    <span className="provider-name">Smart Keywords (Yake)</span>
+                                    <span className="provider-name">智能关键词（Yake）</span>
                                     <span className="provider-description">
-                                        Extract key terms from your prompt before searching. Useful if you paste very long prompts that confuse the search engine.
+                                        先从提示词里抽取关键词再搜索。适合超长提示词，避免把搜索引擎喂懵。
                                     </span>
                                 </div>
                             </label>

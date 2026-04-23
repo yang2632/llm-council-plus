@@ -84,6 +84,9 @@ class Settings(BaseModel):
     mistral_api_key: Optional[str] = None
     deepseek_api_key: Optional[str] = None
     groq_api_key: Optional[str] = None
+    openai_base_url: Optional[str] = None
+    google_base_url: Optional[str] = None
+    groq_base_url: Optional[str] = None
 
     # Ollama Settings
     ollama_base_url: str = "http://localhost:11434"

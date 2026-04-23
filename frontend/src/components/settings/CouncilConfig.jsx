@@ -4,7 +4,7 @@ import SearchableModelSelect from '../SearchableModelSelect';
 const DIRECT_PROVIDERS = [
     { id: 'openai', name: 'OpenAI', key: 'openai_api_key' },
     { id: 'anthropic', name: 'Anthropic', key: 'anthropic_api_key' },
-    { id: 'google', name: 'Google', key: 'google_api_key' },
+    { id: 'google', name: 'Gemini', key: 'google_api_key' },
     { id: 'mistral', name: 'Mistral', key: 'mistral_api_key' },
     { id: 'deepseek', name: 'DeepSeek', key: 'deepseek_api_key' },
 ];
@@ -54,11 +54,11 @@ export default function CouncilConfig({
         switch (source) {
             case 'openrouter': return !!settings?.openrouter_api_key_set;
             case 'ollama': return ollamaStatus?.connected;
-            case 'groq': return !!settings?.groq_api_key_set;
+            case 'groq': return !!(settings?.groq_api_key_set || settings?.groq_base_url);
             case 'custom': return !!(settings?.custom_endpoint_url);
-            case 'openai': return !!settings?.openai_api_key_set;
+            case 'openai': return !!(settings?.openai_api_key_set || settings?.openai_base_url);
             case 'anthropic': return !!settings?.anthropic_api_key_set;
-            case 'google': return !!settings?.google_api_key_set;
+            case 'google': return !!(settings?.google_api_key_set || settings?.google_base_url);
             case 'mistral': return !!settings?.mistral_api_key_set;
             case 'deepseek': return !!settings?.deepseek_api_key_set;
             default: return false;
@@ -83,10 +83,10 @@ export default function CouncilConfig({
     return (
         <>
             <section className="settings-section">
-                <h3>Available Model Sources</h3>
+                <h3>可用模型来源</h3>
                 <p className="section-description">
-                    Toggle which providers are available for the search generator, council members, and chairman.
-                    <br /><em style={{ opacity: 0.7, fontSize: '12px' }}>Note: Non-chat models (embeddings, image generation, speech, OCR, etc.) are automatically filtered out.</em>
+                    选择哪些来源可用于搜索生成器、议会成员和主席模型。
+                    <br /><em style={{ opacity: 0.7, fontSize: '12px' }}>说明：嵌入、图像、语音、OCR 等非聊天模型会被自动过滤。</em>
                 </p>
 
                 <div className="hybrid-settings-card">
@@ -94,7 +94,7 @@ export default function CouncilConfig({
                     <div className="filter-group">
                         <label 
                             className={`toggle-wrapper ${!isSourceConfigured('openrouter') ? 'source-disabled' : ''}`}
-                            title={!isSourceConfigured('openrouter') ? 'SOURCE NOT CONFIGURED - Add API key in LLM API Keys' : ''}
+                            title={!isSourceConfigured('openrouter') ? '未配置，请先在模型连接里填写 API Key' : ''}
                         >
                             <div className="toggle-switch">
                                 <input
@@ -105,12 +105,12 @@ export default function CouncilConfig({
                                 />
                                 <span className="slider"></span>
                             </div>
-                            <span className="toggle-text">OpenRouter (Cloud)</span>
+                            <span className="toggle-text">OpenRouter（云端）</span>
                         </label>
 
                         <label 
                             className={`toggle-wrapper ${!isSourceConfigured('ollama') ? 'source-disabled' : ''}`}
-                            title={!isSourceConfigured('ollama') ? 'SOURCE NOT CONFIGURED - Connect Ollama in LLM API Keys' : ''}
+                            title={!isSourceConfigured('ollama') ? '未配置，请先连接 Ollama' : ''}
                         >
                             <div className="toggle-switch">
                                 <input
@@ -121,12 +121,12 @@ export default function CouncilConfig({
                                 />
                                 <span className="slider"></span>
                             </div>
-                            <span className="toggle-text">Local (Ollama)</span>
+                            <span className="toggle-text">本地（Ollama）</span>
                         </label>
 
                         <label 
                             className={`toggle-wrapper ${!isSourceConfigured('groq') ? 'source-disabled' : ''}`}
-                            title={!isSourceConfigured('groq') ? 'SOURCE NOT CONFIGURED - Add API key in LLM API Keys' : ''}
+                            title={!isSourceConfigured('groq') ? '未配置，请先填写 Grok 的 Key 或 Endpoint' : ''}
                         >
                             <div className="toggle-switch">
                                 <input
@@ -137,7 +137,7 @@ export default function CouncilConfig({
                                 />
                                 <span className="slider"></span>
                             </div>
-                            <span className="toggle-text">Groq (Fast Inference)</span>
+                            <span className="toggle-text">Grok / xAI</span>
                         </label>
 
                         {/* Custom Endpoint Toggle - only show if configured */}
@@ -151,7 +151,7 @@ export default function CouncilConfig({
                                     />
                                     <span className="slider"></span>
                                 </div>
-                                <span className="toggle-text">{settings?.custom_endpoint_name || customEndpointName || 'Custom Endpoint'}</span>
+                                <span className="toggle-text">{settings?.custom_endpoint_name || customEndpointName || '自定义接口'}</span>
                             </label>
                         )}
                     </div>
@@ -182,7 +182,7 @@ export default function CouncilConfig({
                                 />
                                 <span className="slider"></span>
                             </div>
-                            <span className="toggle-text">Direct Connections</span>
+                            <span className="toggle-text">官方或代理直连</span>
                         </label>
                     </div>
 
@@ -194,7 +194,7 @@ export default function CouncilConfig({
                                 <label 
                                     key={dp.id} 
                                     className={`toggle-wrapper ${!configured ? 'source-disabled' : ''}`}
-                                    title={!configured ? 'SOURCE NOT CONFIGURED - Add API key in LLM API Keys' : ''}
+                                    title={!configured ? '未配置，请先在模型连接里设置' : ''}
                                 >
                                     <div className="toggle-switch direct-toggle">
                                         <input
@@ -234,7 +234,7 @@ export default function CouncilConfig({
             </section>
 
             <section className="settings-section">
-                <h3>Council Composition</h3>
+                <h3>议会编排</h3>
                 <div className="model-options-row">
                     <div className="model-filter-controls">
                         <label className="free-filter-label" style={{ opacity: enabledProviders.openrouter ? 1 : 0.3, cursor: enabledProviders.openrouter ? 'pointer' : 'not-allowed' }}>
@@ -244,15 +244,15 @@ export default function CouncilConfig({
                                 onChange={e => setShowFreeOnly(e.target.checked)}
                                 disabled={!enabledProviders.openrouter}
                             />
-                            Show free OpenRouter models only
+                            只显示 OpenRouter 免费模型
                             <div className="info-tooltip-container">
                                 <span className="info-icon">i</span>
                                 <div className="info-tooltip">
-                                    Free OpenRouter models are limited to 20 requests/minute and 50/day (without credits). Large councils generate many requests at once.
+                                    OpenRouter 免费模型限流较严格。大议会会一次发出很多请求，容易触发限流。
                                 </div>
                             </div>
                         </label>
-                        {isLoadingModels && <span className="loading-models">Loading models...</span>}
+                        {isLoadingModels && <span className="loading-models">正在加载模型...</span>}
                     </div>
                 </div>
                 <div className="lucky-button-container">
@@ -260,15 +260,15 @@ export default function CouncilConfig({
                         type="button"
                         className="lucky-button"
                         onClick={handleFeelingLucky}
-                        title="Randomize models from enabled sources"
+                        title="从已启用来源里随机挑选模型"
                     >
-                        🎲 I'm Feeling Lucky
+                        🎲 随机来一套
                     </button>
                 </div>
                 {/* Council Members */}
                 <div className="subsection" style={{ marginTop: '20px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                        <h4 style={{ margin: 0 }}>Council Members</h4>
+                        <h4 style={{ margin: 0 }}>议会成员</h4>
                     </div>
                     <div className="council-members">
                         {councilModels.map((modelId, index) => {
@@ -276,25 +276,25 @@ export default function CouncilConfig({
                             const hasValidationError = validationErrors[`member_${index}`];
                             return (
                                 <div key={index} className={`council-member-row ${hasValidationError ? 'validation-error' : ''}`}>
-                                    <span className="member-label">Member {index + 1}</span>
+                                    <span className="member-label">成员 {index + 1}</span>
                                     <div className="model-type-toggle">
                                         <button
                                             type="button"
                                             className={`type-btn ${memberFilter === 'remote' ? 'active' : ''}`}
                                             onClick={() => handleMemberFilterChange(index, 'remote')}
                                             disabled={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom}
-                                            title={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom ? 'Enable a remote provider first' : ''}
+                                            title={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom ? '请先启用远程来源' : ''}
                                         >
-                                            Remote
+                                            远程
                                         </button>
                                         <button
                                             type="button"
                                             className={`type-btn ${memberFilter === 'local' ? 'active' : ''}`}
                                             onClick={() => handleMemberFilterChange(index, 'local')}
                                             disabled={!enabledProviders.ollama || ollamaAvailableModels.length === 0}
-                                            title={!enabledProviders.ollama || ollamaAvailableModels.length === 0 ? 'Enable and connect Ollama first' : ''}
+                                            title={!enabledProviders.ollama || ollamaAvailableModels.length === 0 ? '请先启用并连接 Ollama' : ''}
                                         >
-                                            Local
+                                            本地
                                         </button>
                                     </div>
                                     <div className={`model-select-wrapper ${hasValidationError ? 'validation-error' : ''}`}>
@@ -302,14 +302,14 @@ export default function CouncilConfig({
                                             models={filterByRemoteLocal(filteredModels, memberFilter)}
                                             value={modelId}
                                             onChange={(value) => handleCouncilModelChange(index, value)}
-                                            placeholder={isLoadingModels && allModels.length === 0 ? "Loading models..." : "Search models..."}
+                                            placeholder={isLoadingModels && allModels.length === 0 ? "正在加载模型..." : "搜索模型..."}
                                             isDisabled={isLoadingModels && allModels.length === 0}
                                             isLoading={isLoadingModels}
                                             allModels={allModels}
                                         />
                                         {hasValidationError && (
                                             <div className="validation-error-message">
-                                                ⚠️ Please select a model or remove this member
+                                                ⚠️ 请选择一个模型，或移除这个成员
                                             </div>
                                         )}
                                     </div>
@@ -318,7 +318,7 @@ export default function CouncilConfig({
                                             type="button"
                                             className="remove-member-button"
                                             onClick={() => handleRemoveCouncilMember(index)}
-                                            title="Remove member"
+                                            title="移除成员"
                                         >
                                             ×
                                         </button>
@@ -333,14 +333,14 @@ export default function CouncilConfig({
                         onClick={handleAddCouncilMember}
                         disabled={filteredModels.length === 0 || councilModels.length >= 8}
                     >
-                        + Add Council Member
+                        + 添加议会成员
                     </button>
                     <p className="section-description" style={{ marginTop: '8px', marginBottom: '0' }}>
-                        Max 8 members. With 6+ members, requests are processed in batches.
+                        最多 8 名成员。成员数达到 6 个及以上时，请求会分批发送。
                     </p>
                     {councilModels.length >= 6 && (
                         <div className="council-size-warning">
-                            ⚠️ <strong>6+ members:</strong> Requests will be processed in batches of 3 to avoid rate limits.
+                            ⚠️ <strong>成员 6 个以上：</strong> 为避免限流，会按每批 3 个请求发送。
                         </div>
                     )}
 
@@ -360,7 +360,7 @@ export default function CouncilConfig({
                     {/* Council Heat Slider */}
                     <div className="subsection" style={{ marginTop: '20px' }}>
                         <div className="heat-slider-header">
-                            <h4>Council Heat</h4>
+                            <h4>议会温度</h4>
                             <span className="heat-value">{councilTemperature.toFixed(1)}</span>
                         </div>
                         <div className="heat-slider-container">
@@ -379,17 +379,17 @@ export default function CouncilConfig({
                         </div>
                         {councilModels.some(m => m.includes('gpt-5.1') || m.includes('o1-') || m.includes('o3-')) && (
                             <div className="heat-warning">
-                                ⚠️ Some selected models (e.g. GPT-5.1, o1) enforce fixed temperature and will ignore this setting.
+                                ⚠️ 部分模型（如 GPT-5.1、o1）会强制固定温度，这个设置不会生效。
                             </div>
                         )}
                         <p className="heat-note" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '8px' }}>
-                            ℹ️ Stage 2 (Peer Ranking) has its own temperature setting.{' '}
+                            ℹ️ 第 2 阶段（互评排序）有独立温度。{' '}
                             <button
                                 type="button"
                                 onClick={() => { setActiveSection('prompts'); setActivePromptTab('stage2'); }}
                                 style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: '11px' }}
                             >
-                                Configure in System Prompts → Stage 2
+                                去 系统提示词 → 第 2 阶段 配置
                             </button>
                         </p>
                     </div>
@@ -397,7 +397,7 @@ export default function CouncilConfig({
                 {/* Chairman */}
                 <div className="subsection" style={{ marginTop: '24px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <h4 style={{ margin: 0 }}>Chairman Model</h4>
+                        <h4 style={{ margin: 0 }}>主席模型</h4>
                         <div className="model-type-toggle">
                             <button
                                 type="button"
@@ -407,9 +407,9 @@ export default function CouncilConfig({
                                     setChairmanModel('');
                                 }}
                                 disabled={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom}
-                                title={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom ? 'Enable a remote provider first' : ''}
+                                title={!enabledProviders.openrouter && !enabledProviders.direct && !enabledProviders.groq && !enabledProviders.custom ? '请先启用远程来源' : ''}
                             >
-                                Remote
+                                远程
                             </button>
                             <button
                                 type="button"
@@ -419,9 +419,9 @@ export default function CouncilConfig({
                                     setChairmanModel('');
                                 }}
                                 disabled={!enabledProviders.ollama || ollamaAvailableModels.length === 0}
-                                title={!enabledProviders.ollama || ollamaAvailableModels.length === 0 ? 'Enable and connect Ollama first' : ''}
+                                title={!enabledProviders.ollama || ollamaAvailableModels.length === 0 ? '请先启用并连接 Ollama' : ''}
                             >
-                                Local
+                                本地
                             </button>
                         </div>
                     </div>
@@ -433,13 +433,13 @@ export default function CouncilConfig({
                             models={filterByRemoteLocal(filteredModels, chairmanFilter)}
                             value={chairmanModel}
                             onChange={(value) => setChairmanModel(value)}
-                            placeholder="Search models..."
+                            placeholder="搜索模型..."
                             isLoading={isLoadingModels}
                             allModels={allModels}
                         />
                         {validationErrors.chairman && (
                             <div className="validation-error-message">
-                                ⚠️ Chairman is required when council members are selected
+                                ⚠️ 只要选择了议会成员，就必须指定主席模型
                             </div>
                         )}
                     </div>
@@ -447,7 +447,7 @@ export default function CouncilConfig({
                     {/* Chairman Heat Slider */}
                     <div className="subsection" style={{ marginTop: '16px' }}>
                         <div className="heat-slider-header">
-                            <h4>Chairman Heat</h4>
+                            <h4>主席温度</h4>
                             <span className="heat-value">{chairmanTemperature.toFixed(1)}</span>
                         </div>
                         <div className="heat-slider-container">
@@ -466,7 +466,7 @@ export default function CouncilConfig({
                         </div>
                         {(chairmanModel.includes('gpt-5.1') || chairmanModel.includes('o1-') || chairmanModel.includes('o3-')) && (
                             <div className="heat-warning">
-                                ⚠️ This model enforces fixed temperature and will ignore this setting.
+                                ⚠️ 当前模型会强制固定温度，这个设置不会生效。
                             </div>
                         )}
                     </div>

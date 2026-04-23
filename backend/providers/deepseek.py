@@ -97,7 +97,7 @@ class DeepSeekProvider(LLMProvider):
             {"id": "deepseek:deepseek-reasoner", "name": "DeepSeek Reasoner (R1) [DeepSeek]", "provider": "DeepSeek"},
         ]
 
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: str | None = None) -> Dict[str, Any]:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.get(

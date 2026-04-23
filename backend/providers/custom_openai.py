@@ -3,6 +3,7 @@
 import httpx
 from typing import List, Dict, Any
 from .base import LLMProvider
+from .endpoint_utils import get_openai_compatible_base_url
 from ..settings import get_settings
 
 
@@ -23,12 +24,8 @@ class CustomOpenAIProvider(LLMProvider):
         if not base_url:
             return {"error": True, "error_message": f"{name} endpoint URL not configured"}
 
-        # Strip prefix if present
         model = model_id.removeprefix("custom:")
-
-        # Normalize URL
-        if base_url.endswith('/'):
-            base_url = base_url[:-1]
+        base_url = get_openai_compatible_base_url(base_url)
 
         try:
             headers = {"Content-Type": "application/json"}
@@ -42,7 +39,8 @@ class CustomOpenAIProvider(LLMProvider):
                     json={
                         "model": model,
                         "messages": messages,
-                        "temperature": temperature
+                        "temperature": temperature,
+                        "stream": False,
                     }
                 )
 
@@ -65,9 +63,7 @@ class CustomOpenAIProvider(LLMProvider):
         if not base_url:
             return []
 
-        # Normalize URL
-        if base_url.endswith('/'):
-            base_url = base_url[:-1]
+        base_url = get_openai_compatible_base_url(base_url)
 
         try:
             headers = {}
@@ -112,9 +108,7 @@ class CustomOpenAIProvider(LLMProvider):
         if not url:
             return {"success": False, "message": "URL is required"}
 
-        # Normalize URL
-        if url.endswith('/'):
-            url = url[:-1]
+        url = get_openai_compatible_base_url(url)
 
         try:
             headers = {}
@@ -146,7 +140,7 @@ class CustomOpenAIProvider(LLMProvider):
         except Exception as e:
             return {"success": False, "message": str(e)}
 
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: str | None = None) -> Dict[str, Any]:
         """Validate using stored URL."""
-        _, base_url, _ = self._get_config()
-        return await self.validate_connection(base_url, api_key)
+        _, configured_base_url, _ = self._get_config()
+        return await self.validate_connection(base_url or configured_base_url, api_key)

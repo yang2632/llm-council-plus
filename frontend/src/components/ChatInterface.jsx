@@ -67,9 +67,9 @@ export default function ChatInterface({
         return (
             <div className="chat-interface">
                 <div className="empty-state">
-                    <h1>Welcome to LLM Council <span className="plus-text">Plus</span></h1>
+                    <h1>欢迎使用 LLM Council <span className="plus-text">Plus</span></h1>
                     <p className="hero-message">
-                        The Council is ready to deliberate. <button className="config-link" onClick={() => onOpenSettings('council')}>Configure it</button>
+                        议会已经就绪。<button className="config-link" onClick={() => onOpenSettings('council')}>去配置</button>
                     </p>
 
                     {/* Council Preview Grid */}
@@ -89,9 +89,9 @@ export default function ChatInterface({
                 {(!conversation || conversation.messages.length === 0) ? (
                     <div className="hero-container">
                         <div className="hero-content">
-                            <h1>Welcome to LLM Council <span className="text-gradient">Plus</span></h1>
+                            <h1>欢迎使用 LLM Council <span className="text-gradient">Plus</span></h1>
                             <p className="hero-subtitle">
-                                The Council is ready to deliberate. <button className="config-link" onClick={() => onOpenSettings('council')}>Configure it</button>
+                                议会已经就绪。<button className="config-link" onClick={() => onOpenSettings('council')}>去配置</button>
                             </p>
                             <div className="welcome-grid-container">
                                 <CouncilGrid models={councilModels} chairman={chairmanModel} status="idle" />
@@ -102,7 +102,7 @@ export default function ChatInterface({
                     conversation.messages.map((msg, index) => (
                         <div key={`${conversation.id}-msg-${index}`} className={`message ${msg.role}`}>
                             <div className="message-role">
-                                {msg.role === 'user' ? 'Your Question to the Council' : 'LLM Council'}
+                                {msg.role === 'user' ? '你向议会提出的问题' : 'LLM 议会'}
                             </div>
 
                             <div className="message-content">
@@ -117,12 +117,12 @@ export default function ChatInterface({
                                             <div className="stage-loading">
                                                 <div className="spinner"></div>
                                                 <span>
-                                                    🔍 Searching the web with {
+                                                    🔍 正在使用 {
                                                         searchProvider === 'duckduckgo' ? 'DuckDuckGo' :
                                                             searchProvider === 'tavily' ? 'Tavily' :
                                                                 searchProvider === 'brave' ? 'Brave' :
-                                                                    'Provider'
-                                                    }...
+                                                                    '搜索服务'
+                                                    } 搜索网络...
                                                 </span>
                                             </div>
                                         )}
@@ -140,7 +140,7 @@ export default function ChatInterface({
                                         {(msg.loading?.stage1 || (msg.stage1 && !msg.stage2)) && (
                                             <div className="stage-container">
                                                 <div className="stage-header">
-                                                    <h3>Stage 1: Council Deliberation</h3>
+                                                    <h3>阶段 1：议会回答</h3>
                                                     {msg.timers?.stage1Start && (
                                                         <StageTimer
                                                             startTime={msg.timers.stage1Start}
@@ -204,8 +204,8 @@ export default function ChatInterface({
                                             <div className="aborted-indicator">
                                                 <span className="aborted-icon">⏹</span>
                                                 <span className="aborted-text">
-                                                    Generation stopped by user.
-                                                    {msg.stage1 && !msg.stage3 && ' Partial results shown above.'}
+                                                    已手动停止生成。
+                                                    {msg.stage1 && !msg.stage3 && ' 上方保留了当前已完成的内容。'}
                                                 </span>
                                             </div>
                                         )}
@@ -225,16 +225,16 @@ export default function ChatInterface({
                 {!councilConfigured ? (
                     <div className="input-container config-required">
                         <span className="config-message">
-                            ⚠️ Council not ready.
-                            <button className="config-link" onClick={() => onOpenSettings('llm_keys')}>Configure API Keys</button>
-                            <span className="config-separator">or</span>
-                            <button className="config-link" onClick={() => onOpenSettings('council')}>Configure Council</button>
+                            ⚠️ 议会还没配置好。
+                            <button className="config-link" onClick={() => onOpenSettings('llm_keys')}>配置连接</button>
+                            <span className="config-separator">或</span>
+                            <button className="config-link" onClick={() => onOpenSettings('council')}>配置议会</button>
                         </span>
                     </div>
                 ) : (
                     <form className="input-container" onSubmit={handleSubmit}>
                         <div className="input-row-top">
-                            <label className={`search-toggle ${webSearch ? 'active' : ''}`} title="Toggle Web Search">
+                            <label className={`search-toggle ${webSearch ? 'active' : ''}`} title="切换联网搜索">
                                 <input
                                     type="checkbox"
                                     className="search-checkbox"
@@ -243,12 +243,12 @@ export default function ChatInterface({
                                     disabled={isLoading}
                                 />
                                 <span className="search-icon">🌐</span>
-                                {webSearch && <span className="search-label">Search On</span>}
+                                {webSearch && <span className="search-label">已联网</span>}
                             </label>
 
                             <textarea
                                 className="message-input"
-                                placeholder={isLoading ? "Consulting..." : "Ask the Council..."}
+                                placeholder={isLoading ? "议会思考中..." : "向议会提问..."}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -258,7 +258,7 @@ export default function ChatInterface({
                             />
 
                             {isLoading ? (
-                                <button type="button" className="send-button stop-button" onClick={onAbort} title="Stop Generation">
+                                <button type="button" className="send-button stop-button" onClick={onAbort} title="停止生成">
                                     ⏹
                                 </button>
                             ) : (

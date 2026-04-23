@@ -68,7 +68,7 @@ class OpenRouterProvider(LLMProvider):
         except Exception:
             return []
 
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: str | None = None) -> Dict[str, Any]:
         import httpx
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:

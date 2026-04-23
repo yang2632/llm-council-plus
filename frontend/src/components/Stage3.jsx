@@ -36,9 +36,9 @@ export default function Stage3({ finalResponse, startTime, endTime }) {
             <div className="stage-header">
                 <div className="stage-title">
                     <span className="stage-icon">⚖️</span>
-                    Stage 3: Final Council Answer
+                    第 3 阶段：最终结论
                 </div>
-                <StageTimer startTime={startTime} endTime={endTime} label="Duration" />
+                <StageTimer startTime={startTime} endTime={endTime} label="耗时" />
             </div>
             <div className="final-response">
                 <div className="chairman-header">
@@ -48,7 +48,7 @@ export default function Stage3({ finalResponse, startTime, endTime }) {
                         </span>
                         <div className="chairman-info">
                             <span className="chairman-role">
-                                <span>👨‍⚖️</span> Chairman's Verdict
+                                <span>👨‍⚖️</span> 主席裁决
                             </span>
                             <span className="chairman-model">{shortName}</span>
                             <span className="chairman-provider-badge">{visuals.name}</span>
@@ -58,17 +58,17 @@ export default function Stage3({ finalResponse, startTime, endTime }) {
                     <button
                         className={`copy-button ${isCopied ? 'copied' : ''}`}
                         onClick={handleCopy}
-                        title="Copy to clipboard"
+                        title="复制到剪贴板"
                     >
                         {isCopied ? (
                             <>
                                 <span className="icon">✓</span>
-                                <span className="label">Copied</span>
+                                <span className="label">已复制</span>
                             </>
                         ) : (
                             <>
                                 <span className="icon">📋</span>
-                                <span className="label">Copy</span>
+                                <span className="label">复制</span>
                             </>
                         )}
                     </button>
@@ -78,7 +78,7 @@ export default function Stage3({ finalResponse, startTime, endTime }) {
                         content={
                             typeof finalResponse?.response === 'string'
                                 ? finalResponse.response
-                                : String(finalResponse?.response || 'No response')
+                                : String(finalResponse?.response || '没有返回内容')
                         }
                     />
                 </div>
@@ -93,7 +93,7 @@ export function Stage3Skeleton() {
             <div className="stage-header">
                 <div className="stage-title">
                     <span className="stage-icon">⚖️</span>
-                    Stage 3: Final Council Answer
+                    第 3 阶段：最终结论
                 </div>
                 <div className="stage-timer-skeleton">
                     <Skeleton variant="text" width="60px" />

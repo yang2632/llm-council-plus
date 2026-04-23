@@ -46,7 +46,7 @@ class OllamaProvider(LLMProvider):
         except Exception:
             return []
 
-    async def validate_key(self, api_key: str) -> Dict[str, Any]:
+    async def validate_key(self, api_key: str = "", base_url: str | None = None) -> Dict[str, Any]:
         # For Ollama, api_key is treated as base_url
         import httpx
         base_url = api_key

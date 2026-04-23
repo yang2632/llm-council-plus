@@ -2,14 +2,30 @@
  * API client for the LLM Council backend.
  */
 
-// Dynamically determine API base URL based on current hostname
-// This allows the app to work on both localhost and network IPs
+// Dynamically determine API base URL based on current hostname.
+// If a dev override points at localhost, rewrite it for LAN clients.
 const getApiBase = () => {
+  const pageHostname = window.location.hostname;
+  const localHostnames = new Set(['localhost', '127.0.0.1', '::1']);
+
   if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
+    try {
+      const configuredUrl = new URL(import.meta.env.VITE_API_URL);
+
+      if (
+        localHostnames.has(configuredUrl.hostname) &&
+        !localHostnames.has(pageHostname)
+      ) {
+        configuredUrl.hostname = pageHostname;
+      }
+
+      return configuredUrl.toString().replace(/\/$/, '');
+    } catch {
+      return import.meta.env.VITE_API_URL;
+    }
   }
-  const hostname = window.location.hostname;
-  return `http://${hostname}:8001`;
+
+  return `http://${pageHostname}:8001`;
 };
 
 const API_BASE = getApiBase();
@@ -172,13 +188,17 @@ export const api = {
   /**
    * Test a specific provider's API key.
    */
-  async testProviderKey(providerId, apiKey) {
+  async testProviderKey(providerId, apiKey, baseUrl = null) {
     const response = await fetch(`${API_BASE}/api/settings/test-provider`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ provider_id: providerId, api_key: apiKey }),
+      body: JSON.stringify({
+        provider_id: providerId,
+        api_key: apiKey,
+        base_url: baseUrl,
+      }),
     });
     if (!response.ok) {
       throw new Error('Failed to test API key');

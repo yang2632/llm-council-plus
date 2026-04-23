@@ -57,9 +57,9 @@ export default function Stage1({ responses, startTime, endTime }) {
       <div className="stage-header">
         <div className="stage-title">
           <span className="stage-icon">💬</span>
-          Stage 1: Individual Perspectives
+          第 1 阶段：成员观点
         </div>
-        <StageTimer startTime={startTime} endTime={endTime} label="Duration" />
+        <StageTimer startTime={startTime} endTime={endTime} label="耗时" />
       </div>
 
       {/* Avatar Tabs */}
@@ -92,11 +92,11 @@ export default function Stage1({ responses, startTime, endTime }) {
       <div className="tab-content glass-panel">
         <div className="model-header">
           <div className="model-identity">
-            <span className="model-avatar" style={{ backgroundColor: hasError ? '#ef4444' : currentVisuals.color }}>
-              {currentVisuals.icon}
-            </span>
-            <div className="model-info">
-              <span className="model-name-large">{currentResponse.model || 'Unknown Model'}</span>
+              <span className="model-avatar" style={{ backgroundColor: hasError ? '#ef4444' : currentVisuals.color }}>
+                {currentVisuals.icon}
+              </span>
+              <div className="model-info">
+              <span className="model-name-large">{currentResponse.model || '未知模型'}</span>
               <span className="model-provider-badge" style={{ borderColor: currentVisuals.color, color: currentVisuals.color }}>
                 {currentVisuals.name}
               </span>
@@ -108,26 +108,26 @@ export default function Stage1({ responses, startTime, endTime }) {
               <button
                 className={`copy-button ${isCopied ? 'copied' : ''}`}
                 onClick={handleCopy}
-                title="Copy to clipboard"
+                title="复制到剪贴板"
               >
                 {isCopied ? (
                   <>
                     <span className="icon">✓</span>
-                    <span className="label">Copied</span>
+                    <span className="label">已复制</span>
                   </>
                 ) : (
                   <>
                     <span className="icon">📋</span>
-                    <span className="label">Copy</span>
+                    <span className="label">复制</span>
                   </>
                 )}
               </button>
             )}
 
             {hasError ? (
-              <span className="model-status error">Failed</span>
+              <span className="model-status error">失败</span>
             ) : (
-              <span className="model-status success">Completed</span>
+              <span className="model-status success">完成</span>
             )}
           </div>
         </div>
@@ -136,8 +136,8 @@ export default function Stage1({ responses, startTime, endTime }) {
           <div className="response-error">
             <div className="error-icon">⚠️</div>
             <div className="error-details">
-              <div className="error-title">Model Failed to Respond</div>
-              <div className="error-message">{currentResponse?.error_message || 'Unknown error'}</div>
+              <div className="error-title">模型没有成功返回结果</div>
+              <div className="error-message">{currentResponse?.error_message || '未知错误'}</div>
             </div>
           </div>
         ) : (
@@ -146,7 +146,7 @@ export default function Stage1({ responses, startTime, endTime }) {
               content={
                 typeof currentResponse.response === 'string'
                   ? currentResponse.response
-                  : String(currentResponse.response || 'No response')
+                  : String(currentResponse.response || '没有返回内容')
               }
             />
           </div>
@@ -162,7 +162,7 @@ export function Stage1Skeleton() {
       <div className="stage-header">
         <div className="stage-title">
           <span className="stage-icon">💬</span>
-          Stage 1: Individual Perspectives
+          第 1 阶段：成员观点
         </div>
         <div className="stage-timer-skeleton">
           <Skeleton variant="text" width="60px" />

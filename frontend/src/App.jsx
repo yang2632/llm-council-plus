@@ -42,13 +42,17 @@ function App() {
       setExecutionMode(settings.execution_mode || 'full');
       setSearchProvider(settings.search_provider || 'duckduckgo');
 
-      const hasApiKey = settings.openrouter_api_key_set ||
+      const hasProviderConfig = settings.openrouter_api_key_set ||
         settings.groq_api_key_set ||
+        settings.groq_base_url ||
         settings.openai_api_key_set ||
+        settings.openai_base_url ||
         settings.anthropic_api_key_set ||
         settings.google_api_key_set ||
+        settings.google_base_url ||
         settings.mistral_api_key_set ||
-        settings.deepseek_api_key_set;
+        settings.deepseek_api_key_set ||
+        settings.custom_endpoint_url;
 
       // 2. Test Ollama Connection
       // We do this regardless to update the status indicator
@@ -86,7 +90,7 @@ function App() {
       setCouncilConfigured(hasCouncilMembers && hasChairman);
 
       // 4. If no providers are configured, open settings
-      if (!hasApiKey && !isOllamaConnected) {
+      if (!hasProviderConfig && !isOllamaConnected) {
         setShowSettings(true);
       }
 

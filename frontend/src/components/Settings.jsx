@@ -29,6 +29,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   // Groq State
   const [groqApiKey, setGroqApiKey] = useState('');
+  const [groqBaseUrl, setGroqBaseUrl] = useState('');
   const [isTestingGroq, setIsTestingGroq] = useState(false);
   const [groqTestResult, setGroqTestResult] = useState(null);
 
@@ -53,6 +54,10 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     google_api_key: '',
     mistral_api_key: '',
     deepseek_api_key: ''
+  });
+  const [directBaseUrls, setDirectBaseUrls] = useState({
+    openai_base_url: '',
+    google_base_url: ''
   });
   const [directAvailableModels, setDirectAvailableModels] = useState([]);
 
@@ -108,6 +113,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
   const [activePromptTab, setActivePromptTab] = useState('stage1');
 
   const [isLoadingModels, setIsLoadingModels] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -142,6 +148,11 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       if (searchResultCount !== (settings.search_result_count ?? 8)) return true;
       if (searchHybridMode !== (settings.search_hybrid_mode ?? true)) return true;
       if (showFreeOnly !== (settings.show_free_only ?? false)) return true;
+      if (groqBaseUrl !== (settings.groq_base_url || '')) return true;
+      if (JSON.stringify(directBaseUrls) !== JSON.stringify({
+        openai_base_url: settings.openai_base_url || '',
+        google_base_url: settings.google_base_url || ''
+      })) return true;
 
       // Enabled Providers
       if (JSON.stringify(enabledProviders) !== JSON.stringify(settings.enabled_providers)) return true;
@@ -176,6 +187,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     searchResultCount,
     searchHybridMode,
     showFreeOnly,
+    groqBaseUrl,
+    directBaseUrls,
     enabledProviders,
     directProviderToggles,
     councilModels,
@@ -316,6 +329,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
   }, [chairmanModel, councilModels, validationErrors]);
 
   const loadSettings = async () => {
+    setIsLoadingSettings(true);
     try {
       const data = await api.getSettings();
 
@@ -336,12 +350,13 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       } else {
         // First time or no saved preferences - auto-enable based on what's configured
         const hasDirectConfigured = !!(data.openai_api_key_set || data.anthropic_api_key_set ||
-          data.google_api_key_set || data.mistral_api_key_set || data.deepseek_api_key_set);
+          data.google_api_key_set || data.mistral_api_key_set || data.deepseek_api_key_set ||
+          data.openai_base_url || data.google_base_url);
 
         setEnabledProviders({
-          openrouter: !!data.openrouter_api_key_set || (!hasDirectConfigured && !ollamaStatus?.connected && !data.groq_api_key_set),
+          openrouter: !!data.openrouter_api_key_set || (!hasDirectConfigured && !ollamaStatus?.connected && !data.groq_api_key_set && !data.groq_base_url),
           ollama: ollamaStatus?.connected || false,
-          groq: !!data.groq_api_key_set,
+          groq: !!(data.groq_api_key_set || data.groq_base_url),
           direct: hasDirectConfigured
         });
       }
@@ -352,9 +367,9 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       } else {
         // Fallback for first-time users: auto-enable if API key is configured
         setDirectProviderToggles({
-          openai: !!data.openai_api_key_set,
+          openai: !!(data.openai_api_key_set || data.openai_base_url),
           anthropic: !!data.anthropic_api_key_set,
-          google: !!data.google_api_key_set,
+          google: !!(data.google_api_key_set || data.google_base_url),
           mistral: !!data.mistral_api_key_set,
           deepseek: !!data.deepseek_api_key_set
         });
@@ -386,6 +401,11 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       }
       // Ollama Settings
       setOllamaBaseUrl(data.ollama_base_url || 'http://localhost:11434');
+      setGroqBaseUrl(data.groq_base_url || '');
+      setDirectBaseUrls({
+        openai_base_url: data.openai_base_url || '',
+        google_base_url: data.google_base_url || ''
+      });
 
       // Custom Endpoint Settings
       if (data.custom_endpoint_name) setCustomEndpointName(data.custom_endpoint_name);
@@ -419,7 +439,10 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
     } catch (err) {
       console.error("Error loading settings:", err);
-      setError('Failed to load settings');
+      setError('加载设置失败');
+      setSettings(null);
+    } finally {
+      setIsLoadingSettings(false);
     }
   };
 
@@ -477,7 +500,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   const handleTestCustomEndpoint = async () => {
     if (!customEndpointName || !customEndpointUrl) {
-      setCustomEndpointTestResult({ success: false, message: 'Please enter a name and URL' });
+      setCustomEndpointTestResult({ success: false, message: '请填写名称和 URL' });
       return;
     }
     setIsTestingCustomEndpoint(true);
@@ -508,7 +531,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   const handleTestSerper = async () => {
     if (!serperApiKey && !settings.serper_api_key_set) {
-      setSerperTestResult({ success: false, message: 'Please enter an API key first' });
+      setSerperTestResult({ success: false, message: '请先输入 API Key' });
       return;
     }
     setIsTestingSerper(true);
@@ -535,7 +558,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setSerperTestResult({ success: false, message: 'Test failed' });
+      setSerperTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingSerper(false);
     }
@@ -543,7 +566,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   const handleTestTavily = async () => {
     if (!tavilyApiKey && !settings.tavily_api_key_set) {
-      setTavilyTestResult({ success: false, message: 'Please enter an API key first' });
+      setTavilyTestResult({ success: false, message: '请先输入 API Key' });
       return;
     }
     setIsTestingTavily(true);
@@ -570,7 +593,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setTavilyTestResult({ success: false, message: 'Test failed' });
+      setTavilyTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingTavily(false);
     }
@@ -578,7 +601,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   const handleTestBrave = async () => {
     if (!braveApiKey && !settings.brave_api_key_set) {
-      setBraveTestResult({ success: false, message: 'Please enter an API key first' });
+      setBraveTestResult({ success: false, message: '请先输入 API Key' });
       return;
     }
     setIsTestingBrave(true);
@@ -605,7 +628,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setBraveTestResult({ success: false, message: 'Test failed' });
+      setBraveTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingBrave(false);
     }
@@ -613,7 +636,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
   const handleTestOpenRouter = async () => {
     if (!openrouterApiKey && !settings.openrouter_api_key_set) {
-      setOpenrouterTestResult({ success: false, message: 'Please enter an API key first' });
+      setOpenrouterTestResult({ success: false, message: '请先输入 API Key' });
       return;
     }
     setIsTestingOpenRouter(true);
@@ -636,39 +659,46 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setOpenrouterTestResult({ success: false, message: 'Test failed' });
+      setOpenrouterTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingOpenRouter(false);
     }
   };
 
   const handleTestGroq = async () => {
-    if (!groqApiKey && !settings.groq_api_key_set) {
-      setGroqTestResult({ success: false, message: 'Please enter an API key first' });
+    const effectiveBaseUrl = groqBaseUrl || settings?.groq_base_url || null;
+
+    if (!groqApiKey && !settings.groq_api_key_set && !effectiveBaseUrl) {
+      setGroqTestResult({ success: false, message: '请先填写 API Key 或自定义地址' });
       return;
     }
     setIsTestingGroq(true);
     setGroqTestResult(null);
     try {
-      // If input is empty but key is configured, test with saved key via generic provider test
-      // Note: backend/providers/groq.py must be registered with id 'groq'
-      // Pass empty string if using stored key, backend will handle it
-      const result = await api.testProviderKey('groq', groqApiKey || "");
+      const result = await api.testProviderKey('groq', groqApiKey || "", effectiveBaseUrl);
       setGroqTestResult(result);
 
-      // Auto-save API key if validation succeeds and a new key was provided
-      if (result.success && groqApiKey) {
-        await api.updateSettings({ groq_api_key: groqApiKey });
-        setGroqApiKey(''); // Clear input after save
+      if (result.success) {
+        const updates = {};
+        if (groqApiKey) {
+          updates.groq_api_key = groqApiKey;
+        }
+        if (groqBaseUrl !== (settings?.groq_base_url || '')) {
+          updates.groq_base_url = groqBaseUrl || null;
+        }
 
-        // Reload settings
+        if (Object.keys(updates).length > 0) {
+          await api.updateSettings(updates);
+        }
+
+        setGroqApiKey('');
+
         await loadSettings();
-
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setGroqTestResult({ success: false, message: 'Test failed' });
+      setGroqTestResult({ success: false, message: '测试失败' });
     } finally {
       setIsTestingGroq(false);
     }
@@ -697,7 +727,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         setTimeout(() => setSuccess(false), 3000);
       }
     } catch (err) {
-      setOllamaTestResult({ success: false, message: 'Connection failed' });
+      setOllamaTestResult({ success: false, message: '连接失败' });
 
       // Refresh parent status on exception too
       if (onRefreshOllama) {
@@ -764,14 +794,14 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       if (totalRequestsPerRun > 10 && openRouterFreeCount >= 3) { // 10 requests is approx half of 20 RPM
         return {
           type: 'error',
-          title: 'High Rate Limit Risk (OpenRouter)',
-          message: `Your council configuration generates ~${totalRequestsPerRun} requests per run, with ${openRouterFreeCount} free OpenRouter models. This may exceed the 20 requests/minute limit. Consider using Groq or Ollama for some members.`
+          title: 'OpenRouter 限流风险较高',
+          message: `当前配置每轮大约会发出 ${totalRequestsPerRun} 个请求，其中 ${openRouterFreeCount} 个是 OpenRouter 免费模型，可能超过每分钟限制。建议把部分成员换成 Groq 或 Ollama。`
         };
       } else if (openRouterFreeCount === totalRequestsPerRun) { // All requests from free OpenRouter
         return {
           type: 'warning',
-          title: 'Daily Limit Caution (OpenRouter)',
-          message: 'Free OpenRouter models are limited to 50 requests/day (without credits). Use Groq (14k/day) or Ollama for unlimited usage.'
+          title: 'OpenRouter 每日额度提醒',
+          message: '如果全用 OpenRouter 免费模型，每日额度很容易打满。建议混用 Groq 或 Ollama。'
         };
       }
     }
@@ -787,8 +817,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     if (groqRequests > 15) {
       return {
         type: 'warning',
-        title: 'High Concurrency Caution (Groq)',
-        message: `Your configuration uses ${groqRequests} Groq requests per run. The free tier limit is 30 requests/minute. You may experience throttling if you send messages quickly.`
+        title: 'Grok / xAI 并发较高',
+        message: `当前配置每轮会打出 ${groqRequests} 个 Grok / xAI 请求。如果连续快速发送消息，可能会触发限流。`
       };
     }
 
@@ -802,7 +832,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     let candidateModels = filteredAvailableModels;
 
     if (!candidateModels || candidateModels.length === 0) {
-      setError("No models available to randomize! Check your enabled providers.");
+      setError("当前没有可随机选择的模型，请先检查已启用的来源。");
       setTimeout(() => setError(null), 3000);
       return;
     }
@@ -925,7 +955,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       }
     } catch (err) {
       console.error("Failed to fetch default prompt", err);
-      setError("Failed to reset prompt");
+      setError("恢复默认提示词失败");
     }
   };
 
@@ -1020,21 +1050,40 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
-      setError('Failed to reset settings');
+      setError('恢复默认设置失败');
     }
   };
 
   const handleTestDirectKey = async (providerId, keyField) => {
     const apiKey = directKeys[keyField];
-    // Allow if key is entered OR if it's already set (Retest mode)
-    if (!apiKey && !settings?.[`${keyField}_set`]) return;
+    const baseUrlField = providerId === 'openai'
+      ? 'openai_base_url'
+      : providerId === 'google'
+        ? 'google_base_url'
+        : null;
+    const currentBaseUrl = baseUrlField ? directBaseUrls[baseUrlField] : '';
+    const savedBaseUrl = baseUrlField ? (settings?.[baseUrlField] || '') : '';
+
+    if (!apiKey && !settings?.[`${keyField}_set`] && !currentBaseUrl && !savedBaseUrl) {
+      setKeyValidationStatus(prev => ({
+        ...prev,
+        [providerId]: {
+          success: false,
+          message: '请先填写 API Key 或自定义地址'
+        }
+      }));
+      return;
+    }
 
     setValidatingKeys(prev => ({ ...prev, [providerId]: true }));
     setKeyValidationStatus(prev => ({ ...prev, [providerId]: null }));
 
     try {
-      // Pass empty string if using stored key, backend will handle it
-      const result = await api.testProviderKey(providerId, apiKey || "");
+      const result = await api.testProviderKey(
+        providerId,
+        apiKey || "",
+        currentBaseUrl || savedBaseUrl || null
+      );
       setKeyValidationStatus(prev => ({
         ...prev,
         [providerId]: {
@@ -1043,14 +1092,24 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         }
       }));
 
-      // Auto-save API key if validation succeeds AND it was a new key
-      if (result.success && apiKey) {
-        await api.updateSettings({ [keyField]: apiKey });
-        setDirectKeys(prev => ({ ...prev, [keyField]: '' })); // Clear input after save
+      if (result.success) {
+        const updates = {};
+        if (apiKey) {
+          updates[keyField] = apiKey;
+        }
+        if (baseUrlField && currentBaseUrl !== savedBaseUrl) {
+          updates[baseUrlField] = currentBaseUrl || null;
+        }
 
-        // Reload settings
+        if (Object.keys(updates).length > 0) {
+          await api.updateSettings(updates);
+        }
+
+        if (apiKey) {
+          setDirectKeys(prev => ({ ...prev, [keyField]: '' }));
+        }
+
         await loadSettings();
-
         setSuccess(true);
         setTimeout(() => setSuccess(false), 3000);
       }
@@ -1098,6 +1157,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
       // Ollama Base URL
       ollama_base_url: ollamaBaseUrl,
+      groq_base_url: groqBaseUrl,
+      ...directBaseUrls,
 
       // Prompts
       prompts: prompts
@@ -1152,6 +1213,14 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
 
         // Apply Ollama Base URL
         if (config.ollama_base_url) setOllamaBaseUrl(config.ollama_base_url);
+        if (config.groq_base_url !== undefined) setGroqBaseUrl(config.groq_base_url);
+        if (config.openai_base_url !== undefined || config.google_base_url !== undefined) {
+          setDirectBaseUrls(prev => ({
+            ...prev,
+            openai_base_url: config.openai_base_url || '',
+            google_base_url: config.google_base_url || ''
+          }));
+        }
 
         // Apply Prompts
         if (config.prompts) {
@@ -1165,14 +1234,14 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         );
 
         if (missingModels.length > 0) {
-          setError(`Imported with warnings: Models not found: ${missingModels.join(', ')}`);
+          setError(`已导入，但这些模型当前不存在：${missingModels.join(', ')}`);
         } else {
           setSuccess(true);
           setTimeout(() => setSuccess(false), 3000);
         }
 
       } catch (err) {
-        setError(`Import failed: ${err.message}`);
+        setError(`导入失败：${err.message}`);
       }
     };
     reader.readAsText(file);
@@ -1197,7 +1266,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     if (hasEmptyMembers) {
       const firstEmptyIndex = emptyMemberIndices[0];
       setValidationErrors({ [`member_${firstEmptyIndex}`]: true });
-      setError(`Please select a model for Member ${firstEmptyIndex + 1} or remove the empty slot.`);
+      setError(`请为成员 ${firstEmptyIndex + 1} 选择模型，或者移除这个空位。`);
       setActiveSection('council');
       return;
     }
@@ -1205,7 +1274,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     // If council members are selected but no chairman, show error
     if (hasAnyCouncilMember && !hasChairman) {
       setValidationErrors({ chairman: true });
-      setError('Please select a Chairman to complete the council configuration.');
+      setError('请为当前议会指定一个主席模型。');
       
       // Focus on the chairman select and scroll to council section
       setActiveSection('council');
@@ -1268,6 +1337,16 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
         }
       });
 
+      if (groqBaseUrl !== (settings?.groq_base_url || '')) {
+        updates.groq_base_url = groqBaseUrl || null;
+      }
+
+      Object.entries(directBaseUrls).forEach(([key, value]) => {
+        if (value !== (settings?.[key] || '')) {
+          updates[key] = value || null;
+        }
+      });
+
       await api.updateSettings(updates);
       setSuccess(true);
       setTavilyApiKey('');
@@ -1277,7 +1356,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       await loadSettings();
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
-      setError('Failed to save settings');
+      setError('保存设置失败');
     } finally {
       setIsSaving(false);
     }
@@ -1286,9 +1365,9 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
   // Helper function to check if a direct provider is configured
   const isDirectProviderConfigured = (providerName) => {
     switch (providerName) {
-      case 'OpenAI': return !!(directKeys.openai_api_key || settings?.openai_api_key_set);
+      case 'OpenAI': return !!(directKeys.openai_api_key || settings?.openai_api_key_set || directBaseUrls.openai_base_url || settings?.openai_base_url);
       case 'Anthropic': return !!(directKeys.anthropic_api_key || settings?.anthropic_api_key_set);
-      case 'Google': return !!(directKeys.google_api_key || settings?.google_api_key_set);
+      case 'Google': return !!(directKeys.google_api_key || settings?.google_api_key_set || directBaseUrls.google_base_url || settings?.google_base_url);
       case 'Mistral': return !!(directKeys.mistral_api_key || settings?.mistral_api_key_set);
       case 'DeepSeek': return !!(directKeys.deepseek_api_key || settings?.deepseek_api_key_set);
       default: return false;
@@ -1309,7 +1388,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
       models.push(...ollamaAvailableModels.map(m => ({
         ...m,
         id: `ollama:${m.id}`,
-        name: `${m.name || m.id} (Local)`,
+        name: `${m.name || m.id}（本地）`,
         provider: 'Ollama'
       })));
     }
@@ -1395,7 +1474,14 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     return (
       <div className="settings-overlay">
         <div className="settings-modal">
-          <div className="settings-loading">Loading settings...</div>
+          {isLoadingSettings ? (
+            <div className="settings-loading">正在加载设置...</div>
+          ) : (
+            <div className="settings-loading">
+              <div style={{ marginBottom: '12px' }}>{error || '加载设置失败'}</div>
+              <button className="test-button" onClick={loadSettings}>重试</button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1409,7 +1495,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
     <div className="settings-overlay" onClick={onClose}>
       <div className="settings-modal" onClick={e => e.stopPropagation()}>
         <div className="settings-header">
-          <h2>Settings</h2>
+          <h2>设置</h2>
           <button className="close-button" onClick={onClose}>&times;</button>
         </div>
 
@@ -1420,31 +1506,31 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
               className={`sidebar-nav-item ${activeSection === 'llm_keys' ? 'active' : ''}`}
               onClick={() => setActiveSection('llm_keys')}
             >
-              LLM API Keys
+              模型连接
             </button>
             <button
               className={`sidebar-nav-item ${activeSection === 'council' ? 'active' : ''}`}
               onClick={() => setActiveSection('council')}
             >
-              Council Config
+              议会配置
             </button>
             <button
               className={`sidebar-nav-item ${activeSection === 'prompts' ? 'active' : ''}`}
               onClick={() => setActiveSection('prompts')}
             >
-              System Prompts
+              系统提示词
             </button>
             <button
               className={`sidebar-nav-item ${activeSection === 'search' ? 'active' : ''}`}
               onClick={() => setActiveSection('search')}
             >
-              Search Providers
+              搜索设置
             </button>
             <button
               className={`sidebar-nav-item ${activeSection === 'import_export' ? 'active' : ''}`}
               onClick={() => setActiveSection('import_export')}
             >
-              Backup & Reset
+              备份与重置
             </button>
           </div>
 
@@ -1464,6 +1550,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
                 // Groq
                 groqApiKey={groqApiKey}
                 setGroqApiKey={(val) => { setGroqApiKey(val); setGroqTestResult(null); }}
+                groqBaseUrl={groqBaseUrl}
+                setGroqBaseUrl={(val) => { setGroqBaseUrl(val); setGroqTestResult(null); }}
                 handleTestGroq={handleTestGroq}
                 isTestingGroq={isTestingGroq}
                 groqTestResult={groqTestResult}
@@ -1478,6 +1566,8 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
                 // Direct
                 directKeys={directKeys}
                 setDirectKeys={setDirectKeys}
+                directBaseUrls={directBaseUrls}
+                setDirectBaseUrls={setDirectBaseUrls}
                 handleTestDirectKey={handleTestDirectKey}
                 validatingKeys={validatingKeys}
                 keyValidationStatus={keyValidationStatus}
@@ -1594,10 +1684,10 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
             {/* IMPORT & EXPORT (New Section) */}
             {activeSection === 'import_export' && (
               <section className="settings-section">
-                <h3>Backup & Reset</h3>
+                <h3>备份与重置</h3>
                 <p className="section-description">
-                  Save or restore your council configuration (models, prompts, settings).
-                  <br /><em>Note: API keys are NOT exported for security.</em>
+                  导出或恢复你的议会配置（模型、提示词、设置）。
+                  <br /><em>注意：出于安全考虑，不会导出 API Key。</em>
                 </p>
 
                 <div className="subsection">
@@ -1612,25 +1702,25 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
                     <button
                       className="action-btn"
                       onClick={() => document.getElementById('import-council').click()}
-                      title="Import Configuration"
+                      title="导入配置"
                     >
-                      Import Config
+                      导入配置
                     </button>
                     <button
                       className="action-btn"
                       onClick={handleExportCouncil}
-                      title="Export Configuration"
+                      title="导出配置"
                     >
-                      Export Config
+                      导出配置
                     </button>
                   </div>
                 </div>
 
                 <div className="subsection" style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                  <h4 style={{ color: '#f87171' }}>Danger Zone</h4>
+                  <h4 style={{ color: '#f87171' }}>危险操作</h4>
                   <p className="section-description">
-                    Reset all settings to their default values. This will clear your council selection and custom prompts.
-                    API keys will be preserved.
+                    把所有设置恢复为默认值。这会清空议会成员选择和自定义提示词。
+                    API Key 会保留。
                   </p>
                   <button
                     className="reset-button"
@@ -1638,7 +1728,7 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
                     onClick={handleResetToDefaults}
                     style={{ marginTop: '10px' }}
                   >
-                    Reset to Defaults
+                    恢复默认值
                   </button>
                 </div>
               </section>
@@ -1652,21 +1742,21 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
           {success && (
             <div className="settings-success">
               {activeSection === 'llm_keys' && !settings?.openrouter_api_key_set && !ollamaStatus?.connected
-                ? 'Defaults loaded. Please configure an API Key.'
-                : 'Settings saved!'}
+                ? '默认配置已加载，请先配置连接。'
+                : '设置已保存'}
             </div>
           )}
 
           <div className="footer-actions">
             <button className="cancel-button" onClick={onClose}>
-              Close
+              关闭
             </button>
             <button
               className="save-button"
               onClick={handleSave}
               disabled={isSaving || !hasChanges}
             >
-              {isSaving ? 'Saving...' : (success ? 'Saved!' : 'Save Changes')}
+              {isSaving ? '保存中...' : (success ? '已保存' : '保存更改')}
             </button>
           </div>
         </div>
@@ -1677,29 +1767,29 @@ export default function Settings({ onClose, ollamaStatus, onRefreshOllama, initi
           <div className="settings-overlay confirmation-overlay" onClick={() => setShowResetConfirm(false)}>
             <div className="settings-modal confirmation-modal" onClick={e => e.stopPropagation()}>
               <div className="settings-header">
-                <h2>Confirm Reset</h2>
+                <h2>确认重置</h2>
               </div>
               <div className="settings-content confirmation-content" style={{ padding: '20px 24px' }}>
-                <p style={{ marginBottom: '16px' }}>Are you sure you want to reset to defaults?</p>
+                <p style={{ marginBottom: '16px' }}>确定要恢复默认设置吗？</p>
                 <div className="confirmation-details" style={{ padding: '16px 20px' }}>
-                  <p><strong>This will reset:</strong></p>
+                  <p><strong>以下内容会被重置：</strong></p>
                   <ul style={{ margin: '12px 0', lineHeight: '1.8' }}>
-                    <li>Provider toggles → All disabled</li>
-                    <li>Model selections → Cleared</li>
-                    <li>Council size → Reset to 2 members</li>
-                    <li>Temperatures → Defaults (0.5 / 0.4 / 0.3)</li>
-                    <li>System prompts → Defaults</li>
-                    <li>Search provider → DuckDuckGo</li>
-                    <li>Jina fetch count → 3</li>
-                    <li>Ollama URL → localhost:11434</li>
+                    <li>提供商开关：全部关闭</li>
+                    <li>模型选择：清空</li>
+                    <li>议会人数：恢复为 2 人</li>
+                    <li>温度参数：恢复默认 (0.5 / 0.4 / 0.3)</li>
+                    <li>系统提示词：恢复默认</li>
+                    <li>搜索提供商：DuckDuckGo</li>
+                    <li>全文抓取数量：3</li>
+                    <li>Ollama 地址：localhost:11434</li>
                   </ul>
-                  <p className="confirmation-safe" style={{ marginTop: '14px' }}>✓ API keys will be PRESERVED</p>
+                  <p className="confirmation-safe" style={{ marginTop: '14px' }}>✓ API Key 会保留</p>
                 </div>
               </div>
               <div className="settings-footer">
                 <div className="footer-actions" style={{ width: '100%', justifyContent: 'flex-end' }}>
-                  <button className="cancel-button" onClick={() => setShowResetConfirm(false)}>Cancel</button>
-                  <button className="reset-button" onClick={confirmResetToDefaults}>Confirm Reset</button>
+                  <button className="cancel-button" onClick={() => setShowResetConfirm(false)}>取消</button>
+                  <button className="reset-button" onClick={confirmResetToDefaults}>确认重置</button>
                 </div>
               </div>
             </div>

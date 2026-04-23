@@ -25,6 +25,11 @@ export const getModelVisuals = (modelId) => {
     return { name: 'Google', color: '#4285f4', short: 'Gemini', icon: '✨' };
   }
 
+  // Grok / xAI
+  if (id.includes('grok')) {
+    return { name: 'Grok', color: '#f97316', short: 'Grok', icon: '⚡' };
+  }
+
   // Mistral
   if (id.includes('mistral')) {
     return { name: 'Mistral', color: '#5a4bda', short: 'Mistral', icon: '🌪️' };
